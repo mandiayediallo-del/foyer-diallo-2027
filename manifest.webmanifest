@@ -1,0 +1,17 @@
+{
+  "name": "Foyer Diallo – Dépenses",
+  "short_name": "Foyer Diallo",
+  "description": "Saisir les dépenses du foyer et suivre le budget du mois",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F2EA",
+  "theme_color": "#0B7548",
+  "lang": "fr",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icone-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

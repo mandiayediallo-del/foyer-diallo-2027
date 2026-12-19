@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foyer Diallo</title>
+<meta name="claude:search" content="Appli de suivi des dépenses d’un foyer, pensée pour le téléphone. On saisit une dépense en trois étapes (groupe, catégorie, montant), on fixe une enveloppe par groupe, on suit le budget du mois, les alertes et l’historique par date, catégorie, lieu et mois. Cartes blanches sur fond crème, en-tête vert, grandes tuiles à émojis. Budget familial, suivi de dépenses, expense tracker.">
+<meta name="theme-color" content="#0B7548">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foyer Diallo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/outfit@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/figtree@5/index.css">
+<style>
+/* ===== Charte Foyer Diallo : bloc copié de 04_Charte/charte.css, ne pas modifier ici ===== */
+:root {
+  --encre: #10332A; --vert-foyer: #0F8A55; --vert-fonce: #0B6B40; --fond: #F6F2EA; --carte: #FFFFFF;
+  --trait: #E0D8C8; --trait-leger: #EDE7DA; --texte: #1B2420; --texte-discret: #5B665F;
+  --etat-vert: #0F8A55;    --etat-vert-fond: #E3F3EA;    --etat-vert-texte: #0B6B40;
+  --etat-orange: #B86A00;  --etat-orange-fond: #FFEBC8;  --etat-orange-texte: #8A4B00;
+  --etat-rouge: #B3261E;   --etat-rouge-fond: #FCE4E2;   --etat-rouge-texte: #B3261E;
+  --etat-bleu: #2A63D4;    --etat-bleu-fond: #E7EEFB;    --etat-bleu-texte: #2A4FA8;
+  --etat-gris: #8A938D;    --etat-gris-fond: #EDE7DA;    --etat-gris-texte: #5B665F;
+  --saisie-fond: #FFF4C2;  --saisie-bord: #D9B93A;       --saisie-texte: #5C4700;
+}
+/* ===== fin du bloc charte ===== */
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--fond); }
+body { color: var(--texte); font-family: 'Figtree Variable', Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.3;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; margin: 0; text-align: inherit; -webkit-appearance: none; appearance: none; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--etat-bleu); outline-offset: 2px; }
+input { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; }
+h1, h2, p, figure { margin: 0; }
+.t { font-family: 'Outfit Variable', Outfit, system-ui, sans-serif; }
+.d { color: var(--texte-discret); }
+
+#app { height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; position: relative; background: var(--fond); overflow: hidden; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 12px; }
+.carte { background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 20px; box-shadow: 0 6px 16px rgba(60, 50, 30, .06); }
+.carre { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 34%; line-height: 1; font-family: system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.pile { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ligne { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.entre { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.flex1 { flex: 1; min-width: 0; }
+.coupe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pastille { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.p-rouge { background: var(--etat-rouge-fond); color: var(--etat-rouge-texte); }
+.p-orange { background: var(--etat-orange-fond); color: var(--etat-orange-texte); }
+.p-vert { background: var(--etat-vert-fond); color: var(--etat-vert-texte); }
+.p-bleu { background: var(--etat-bleu-fond); color: var(--etat-bleu-texte); }
+.p-gris { background: var(--etat-gris-fond); color: var(--etat-gris-texte); }
+.p-essai { background: var(--saisie-fond); color: var(--saisie-texte); border: 1px dashed var(--saisie-bord); }
+.c-rouge { color: var(--etat-rouge-texte); } .c-orange { color: var(--etat-orange-texte); } .c-vert { color: var(--etat-vert-texte); }
+.jauge { position: relative; display: block; width: 100%; height: 6px; border-radius: 3px; background: #ECE7DD; }
+.jauge > i { display: block; height: 100%; border-radius: inherit; }
+.jauge > b { position: absolute; top: -4px; width: 2px; height: calc(100% + 8px); background: var(--texte); border-radius: 1px; }
+.gros { height: 60px; flex: none; border: 0; border-radius: 22px; background: var(--vert-foyer); color: #fff; font-size: 18px; font-weight: 800; box-shadow: 0 10px 22px rgba(15, 138, 85, .28);
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+.gros:disabled { background: #B9C4BC; box-shadow: none; }
+.second { height: 52px; flex: none; border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.second.danger { color: var(--etat-rouge-texte); border-color: #EBC4C0; }
+
+/* en-têtes */
+.tete-verte { background: linear-gradient(170deg, #0B7548 0%, #0F8A55 100%); border-radius: 0 0 30px 30px; padding: calc(18px + env(safe-area-inset-top)) 16px 18px; display: flex; flex-direction: column; gap: 14px; color: #fff; flex: none; }
+.tete-verte h1 { font-size: 24px; line-height: 30px; font-weight: 800; }
+.tete-verte .sous { font-size: 14px; line-height: 18px; }
+.horloge { position: relative; width: 44px; height: 44px; border-radius: 16px; background: #0A6B42; display: flex; align-items: center; justify-content: center; flex: none; }
+.puce { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--etat-rouge); color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; }
+.mois-carte { background: #fff; color: var(--texte); border-radius: 24px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mois-carte .chiffre { font-size: 40px; line-height: 46px; font-weight: 800; letter-spacing: -1px; }
+.mois-carte .lab { font-size: 14px; line-height: 18px; font-weight: 600; color: var(--texte-discret); }
+.anneau { position: relative; width: 92px; height: 92px; flex: none; }
+.anneau svg { width: 100%; height: 100%; display: block; }
+.anneau > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tete { padding: calc(16px + env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; gap: 12px; flex: none; }
+.tete h1 { font-size: 24px; line-height: 30px; font-weight: 800; }
+.tete.petite h1 { font-size: 20px; line-height: 24px; }
+.tete p { font-size: 14px; line-height: 18px; color: var(--texte-discret); }
+.rond { width: 44px; height: 44px; border: 1px solid var(--trait-leger); border-radius: 16px; background: var(--carte); display: flex; align-items: center; justify-content: center; flex: none; }
+.puce-bouton { height: 44px; padding: 0 14px; border: 1px solid var(--trait-leger); border-radius: 22px; background: var(--carte); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }
+
+/* accueil */
+.attente { background: var(--saisie-fond); border: 1px solid var(--saisie-bord); color: var(--saisie-texte); border-radius: 16px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+.jour { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; flex: none; }
+.jour b { font-size: 16px; line-height: 20px; font-weight: 700; }
+.jour .v { font-size: 26px; line-height: 30px; font-weight: 800; color: var(--vert-fonce); }
+.quatre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; flex: none; }
+.quatre > button { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.quatre .nom { font-size: 14px; line-height: 18px; font-weight: 600; }
+.quatre .v { font-size: 22px; line-height: 26px; font-weight: 800; }
+.quatre .sur { font-size: 12px; line-height: 16px; color: var(--texte-discret); }
+
+/* barre d'onglets */
+nav { margin: 0 12px calc(12px + env(safe-area-inset-bottom)); height: 68px; flex: none; background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 26px; box-shadow: 0 8px 20px rgba(60, 50, 30, .08);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 6px; }
+nav button { position: relative; height: 56px; border: 0; border-radius: 18px; background: transparent; color: var(--texte-discret); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+nav button[aria-current] { background: var(--etat-vert-fond); color: var(--vert-fonce); font-weight: 700; }
+nav .puce { top: 2px; right: 12px; }
+
+/* grilles de tuiles */
+.grille { flex: 1; min-height: 0; display: grid; gap: 10px; }
+.tuile { background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 20px; box-shadow: 0 6px 16px rgba(60, 50, 30, .06); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 6px; min-width: 0; min-height: 0; font-size: var(--txt, 14px); line-height: 1.15; font-weight: 700; text-align: center; overflow: hidden; }
+.tuile .carre { width: var(--ico, 52px); height: var(--ico, 52px); font-size: calc(var(--ico, 52px) * .52); }
+.tuile span.n { overflow-wrap: anywhere; max-width: 100%; }
+.tuile.plus { background: transparent; border: 2px dashed #B9B09F; box-shadow: none; color: var(--texte-discret); }
+.tuile.plus .carre { background: #EFEADF; }
+.etiquette { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 6px; border-radius: 18px; background: var(--carte); border: 1px solid var(--trait-leger); font-size: 14px; font-weight: 600; min-width: 0; }
+
+/* saisie du montant */
+.montant { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.montant .v { font-size: 56px; font-size: clamp(40px, 9dvh, 64px); line-height: 1.1; font-weight: 800; letter-spacing: -2px; }
+.montant .v.vide { color: #B9B09F; }
+.rangee { display: flex; justify-content: center; gap: 8px; flex: none; min-width: 0; }
+.choix { height: 44px; padding: 0 12px; border-radius: 22px; background: var(--carte); border: 1px solid var(--trait-leger); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.choix > span { overflow: hidden; text-overflow: ellipsis; }
+.rangee[role=group] .choix { flex: none; max-width: 150px; } .rangee[role=group] .choix.souple { flex: 0 1 auto; }
+.choix[aria-pressed="true"] { background: var(--etat-vert-fond); border: 2px solid var(--vert-foyer); color: var(--vert-fonce); font-weight: 700; padding: 0 11px; }
+.choix.bleu { background: var(--etat-bleu-fond); border: 2px solid var(--etat-bleu); color: var(--etat-bleu-texte); font-weight: 700; padding: 0 11px; }
+.choix.fin { height: 38px; font-size: 13px; color: var(--texte-discret); }
+.clavier { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: none; }
+.clavier button { height: 56px; height: clamp(44px, 7.1dvh, 60px); background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 18px; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.clavier button:active, .tuile:active, .rang:active { background: #F1EDE4; }
+.datebtn { position: relative; overflow: hidden; }
+.datebtn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; }
+
+/* segments, listes */
+.segments { display: grid; gap: 0; background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 20px; padding: 4px; flex: none; }
+.segments button { height: 44px; border: 0; border-radius: 16px; background: transparent; font-size: 14px; font-weight: 600; text-align: center; }
+.segments button[aria-pressed="true"] { background: var(--vert-foyer); color: #fff; font-weight: 700; }
+.defile { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+.remplit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.entete-jour { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--texte-discret); padding: 6px 4px 0; }
+.rang { background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 18px; padding: 0 12px; min-height: 56px; display: flex; align-items: center; gap: 10px; width: 100%; flex: none; }
+.rang .nom { font-size: 15px; font-weight: 700; }
+.rang .note { font-size: 13px; color: var(--texte-discret); }
+.rang .v { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.mini { height: 40px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); font-size: 13px; font-weight: 700; flex: none; white-space: nowrap; }
+.mini:active { background: #F1EDE4; }
+div.rang { cursor: default; }
+.barre { background: var(--carte); border: 1px solid var(--trait-leger); border-radius: 18px; padding: 8px 14px; flex: 1 1 0; min-height: 50px; max-height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 100%; }
+.barre .jauge { height: 8px; border-radius: 4px; }
+.figure { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.figure figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.figure figcaption b { font-size: 16px; }
+.empile { display: flex; gap: 2px; height: 26px; }
+.empile span { height: 26px; min-width: 3px; }
+.empile span:first-child { border-radius: 8px 0 0 8px; } .empile span:last-child { border-radius: 0 8px 8px 0; } .empile span:only-child { border-radius: 8px; }
+.detail { flex: 1; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.detail .v { font-size: 34px; line-height: 38px; font-weight: 800; }
+.deux { display: flex; gap: 10px; flex: none; }
+.deux > div { flex: 1; padding: 10px 14px; display: flex; flex-direction: column; gap: 1px; border-radius: 18px; }
+.vide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--texte-discret); padding: 0 24px; }
+.vide b { font-size: 18px; color: var(--texte); }
+
+/* alertes */
+.alerte { flex: 1 1 0; min-height: 0; max-height: 300px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; justify-content: center; width: 100%; border-radius: 22px; overflow: hidden; }
+.alerte .v { font-size: 34px; line-height: 38px; font-weight: 800; }
+.alerte .jauge { height: 8px; border-radius: 4px; flex: none; }
+.alerte .pese { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+/* paramètres */
+.reglage { flex: 1 1 0; min-height: 56px; max-height: 96px; padding: 0 14px; display: flex; align-items: center; gap: 12px; width: 100%; border-radius: 22px; }
+.reglage b { font-size: 16px; display: block; }
+.reglage small { font-size: 13px; color: var(--texte-discret); display: block; }
+.budget { flex: 1 1 0; min-height: 44px; max-height: 68px; padding: 0 12px; display: flex; align-items: center; gap: 10px; width: 100%; border-radius: 18px; }
+.budget .som { height: 36px; padding: 0 12px; border-radius: 12px; background: #F1EDE4; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; }
+.budget .som.libre { background: transparent; border: 1px dashed #B9B09F; font-size: 14px; font-weight: 600; color: var(--texte-discret); }
+.budget.mois { background: var(--encre); border-color: var(--encre); color: #fff; }
+.budget.mois .som { background: #fff; color: var(--encre); } .budget.mois .som.libre { background: transparent; color: #fff; border-color: #9DB5AC; }
+.info { padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+.info h2 { font-size: 17px; }
+.info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.info dt { color: var(--texte-discret); } .info dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* feuilles et bandeau */
+.voile { position: absolute; inset: 0; z-index: 20; background: rgba(16, 51, 42, .55); display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; }
+.voile.haut { justify-content: flex-start; padding-top: calc(40px + env(safe-area-inset-top)); }
+.feuille { background: var(--fond); border-radius: 26px; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 12px; max-height: 100%; overflow-y: auto; }
+.feuille h2 { font-size: 20px; font-weight: 800; }
+.champ { height: 54px; width: 100%; border: 2px solid var(--saisie-bord); background: var(--saisie-fond); border-radius: 16px; padding: 0 14px; font-size: 20px; font-weight: 700; }
+.champ::placeholder { color: #9A8A4A; font-weight: 500; }
+.lab { font-size: 13px; font-weight: 700; color: var(--texte-discret); }
+.emojis { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.emojis button { height: 40px; border: 1px solid var(--trait-leger); background: var(--carte); border-radius: 12px; font-size: 20px; text-align: center; padding: 0; }
+.grand-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grand-choix.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grand-choix button { min-height: 56px; border: 1px solid var(--trait-leger); background: var(--carte); border-radius: 18px; font-size: 16px; font-weight: 700; text-align: center; padding: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.grand-choix button[aria-pressed="true"] { background: var(--etat-vert-fond); border: 2px solid var(--vert-foyer); color: var(--vert-fonce); }
+.grand-choix button:disabled { opacity: .4; }
+.erreur { color: var(--etat-rouge-texte); font-weight: 700; font-size: 14px; }
+.bandeau { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); z-index: 15; min-height: 60px; background: var(--encre); color: #fff; border-radius: 18px; padding: 8px 8px 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  box-shadow: 0 10px 24px rgba(16, 51, 42, .3); font-size: 15px; font-weight: 600; }
+.bandeau button { height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #fff; color: var(--encre); font-weight: 800; flex: none; }
+
+/* dans l'historique, tout tient à l'écran sur un téléphone courant ; sur un petit écran, la zone défile */
+.defile > .remplit { flex: 1 0 auto; }
+.defile > .detail { flex: 1 0 auto; overflow: visible; }
+.defile > .figure, .defile > .deux { flex: none; }
+
+/* petits écrans : on resserre, sans rien enlever d'utile */
+@media (max-height: 700px) {
+  main { gap: 8px; padding-bottom: 8px; }
+  nav { height: 60px; margin-bottom: calc(8px + env(safe-area-inset-bottom)); } nav button { height: 50px; gap: 2px; }
+  .tete { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 6px; } .tete h1 { font-size: 21px; line-height: 26px; }
+  .tete-verte { padding: calc(10px + env(safe-area-inset-top)) 14px 12px; gap: 8px; border-radius: 0 0 24px 24px; } .tete-verte h1 { font-size: 20px; line-height: 24px; }
+  .mois-carte { padding: 10px 16px; border-radius: 20px; } .mois-carte .chiffre { font-size: 32px; line-height: 36px; } .anneau { width: 76px; height: 76px; }
+  .jour { padding: 8px 14px; } .jour .v { font-size: 22px; line-height: 26px; }
+  .quatre { gap: 8px; } .quatre > button { padding: 9px 10px; gap: 5px; } .quatre .pile { flex-direction: row; align-items: baseline; gap: 6px; } .quatre .v { font-size: 19px; line-height: 22px; }
+  .gros { height: 52px; border-radius: 18px; } .second { height: 46px; }
+  .montant .v { font-size: 40px; } .choix { height: 38px; } .choix.fin { height: 34px; } .etiquette, .datebtn { height: 32px !important; }
+  .clavier { gap: 6px; } .clavier button { height: clamp(38px, 6.6dvh, 60px); border-radius: 14px; font-size: 21px; }
+  .alerte { padding: 10px 14px; gap: 6px; } .alerte .v { font-size: 26px; line-height: 30px; } .alerte .pese { display: none; }
+  .budget { min-height: 38px; } .reglage { min-height: 50px; }
+  .detail .v { font-size: 28px; line-height: 32px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ============================================================
+   FOYER DIALLO — appli du téléphone, version 2027
+   Les données vivent dans la feuille Google « Foyer Diallo 2027 ».
+   Aucun secret dans cette page : le code d'accès se tape une fois
+   sur chaque téléphone et reste dans la mémoire du téléphone.
+   ============================================================ */
+
+// L'adresse en /exec du script de la feuille. Vide = mode essai : tout reste dans le téléphone.
+const ADRESSE_SCRIPT = 'https://script.google.com/macros/s/AKfycbygHFb5i4GKRz9oYhWcOFqluXotnisH8v6-SfqBYtC1L1y4v_N6ZanO5U8UJsTRRMlo/exec';
+const VERSION_APPLI = '2027.2';
+const ESSAI = !ADRESSE_SCRIPT;
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_ABR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+// Charte : une couleur par mois, la même partout ; les sept premières servent aussi aux classements par lieu.
+const COUL_MOIS = ['#257DE0', '#F47230', '#00B894', '#F2A600', '#EE7FAC', '#008A17', '#6A4CE2', '#EC4647', '#008C99', '#B845C4', '#6FA02A', '#A3561A'];
+const EMOJIS = ['🛒', '🍽️', '🥖', '🚗', '⛽', '🏠', '🔨', '👕', '🎁', '💊', '🎉', '⚽', '📚', '✈️', '🌱', '📁'];
+
+/* ---------- la mémoire du téléphone ---------- */
+const mem = {
+  lit(k, d) { try { const v = localStorage.getItem('fd27.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  ecrit(k, v) { try { localStorage.setItem('fd27.' + k, JSON.stringify(v)); } catch (e) {} },
+  ote(k) { try { localStorage.removeItem('fd27.' + k); } catch (e) {} }
+};
+let CODE = mem.lit('code', ''), QUI = mem.lit('qui', '');
+let D = mem.lit('depart', null);        // groupes, catégories, listes, réglages
+let DEP = mem.lit('dep', []);           // les dépenses de l'année
+let FILE = mem.lit('file', []);         // les gestes qui attendent le réseau
+FILE.forEach((x) => { delete x.vol; });
+let REJETS = mem.lit('rejets', []);     // les gestes que la feuille a refusés
+const SYNC = { enCours: false, dernier: mem.lit('sync', 0), horsLigne: false, version: mem.lit('vscript', '') };
+let E = { onglet: 'accueil' };          // l'écran affiché
+let F = null;                           // la feuille ouverte par-dessus
+let BANDEAU = null;                     // le bandeau « Annuler »
+const garder = () => { mem.ecrit('depart', D); mem.ecrit('dep', DEP); mem.ecrit('file', FILE); mem.ecrit('rejets', REJETS); };
+
+/* ---------- petits outils ---------- */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nb = (v) => { const n = typeof v === 'number' ? v : Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const arr = (n) => Math.round(n * 100) / 100;
+const insec = (s) => s.replace(/\s/g, '\u00a0');
+const eur = (n) => insec(Math.round(n).toLocaleString('fr-FR')) + '\u00a0€';
+const eurc = (n) => insec(n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '\u00a0€';
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const auj = () => iso(new Date());
+const moisCourant = () => auj().slice(0, 7);
+const nomMois = (m) => MOIS[Number(m.slice(5, 7)) - 1];
+const Maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const coul = (c) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#8A938D');
+const teinte = (hex, p) => { p = p == null ? 0.16 : p; const n = parseInt(coul(hex).slice(1), 16); const f = (v) => Math.round(255 - (255 - v) * p); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; };
+const idNeuf = (p) => p + '-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+const pluriel = (n, mot) => n + '\u00a0' + mot + (n > 1 ? 's' : '');
+
+const ICO = {
+  maison: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', plus: '<path d="M12 5v14M5 12h14"/>', alerte: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+  horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', reglages: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  retour: '<path d="M15 5l-7 7 7 7"/>', coche: '<path d="M5 12l5 5 9-10"/>', calendrier: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  crayon: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>', effacer: '<path d="M9 6h11v12H9l-6-6z"/><path d="M13 10l4 4M17 10l-4 4"/>', chevron: '<path d="M9 5l7 7-7 7"/>',
+  carte: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>', rendu: '<path d="M4 4v6h6"/><path d="M4 10a8 8 0 1 1 2 6"/>', croix: '<path d="M6 6l12 12M18 6L6 18"/>',
+  echange: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>', tel: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>', cle: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+  tri: '<path d="M7 4v16l-3-3M7 20l3-3M17 20V4l-3 3M17 4l3 3"/>', dossier: '<path d="M3 7h7l2 2h9v10H3z"/>', budget: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', poubelle: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>'
+};
+const ico = (n, t, c, e) => '<svg aria-hidden="true" width="' + (t || 22) + '" height="' + (t || 22) + '" viewBox="0 0 24 24" fill="none" stroke="' + (c || 'currentColor') + '" stroke-width="' + (e || 2) + '" stroke-linecap="round" stroke-linejoin="round">' + ICO[n] + '</svg>';
+const carre = (icone, couleur, t) => '<span class="carre" aria-hidden="true" style="background:' + teinte(couleur) + (t ? ';width:' + t + 'px;height:' + t + 'px;font-size:' + Math.round(t * 0.52) + 'px' : '') + '">' + esc(icone || '•') + '</span>';
+
+/* ---------- lire les données ---------- */
+const vivant = (x) => (x.etat || 'actif') === 'actif';
+const tri = (a, b) => (nb(a.ordre) || 999) - (nb(b.ordre) || 999) || String(a.nom || a.valeur).localeCompare(String(b.nom || b.valeur), 'fr');
+const groupes = () => D.groupes.filter(vivant).sort(tri);
+const groupe = (nom) => D.groupes.find((g) => g.nom === nom) || { nom: nom, icone: '•', couleur: '#8A938D' };
+const cats = (g) => D.categories.filter((c) => vivant(c) && c.groupe === g).sort(tri);
+const cat = (g, n) => D.categories.find((c) => c.groupe === g && c.nom === n) || { nom: n, icone: groupe(g).icone };
+const liste = (l) => D.listes.filter((x) => vivant(x) && x.liste === l).sort(tri).map((x) => x.valeur);
+const deps = () => DEP.filter((d) => d.etat !== 'corbeille');
+const depsMois = (m) => deps().filter((d) => String(d.date).slice(0, 7) === m);
+const somme = (a) => arr(a.reduce((s, d) => s + nb(d.montant), 0));
+const budgetMois = () => { const b = nb(D.reglages.budget_mois); return b > 0 ? b : 0; };
+const budget = (g) => (g.type_budget === 'enveloppe' && nb(g.budget) > 0 ? nb(g.budget) : null);
+
+// Les droits du téléphone. La feuille applique les mêmes règles de son côté : ici, on évite seulement de proposer ce qu'elle refuserait.
+// Une dépense d'un mois terminé ne se change plus qu'au cockpit ; une saisie de moins de deux jours se corrige toujours.
+const figee = (d) => String(d.date).slice(0, 7) < moisCourant() && !(Date.parse(d.saisi_le || '') > Date.now() - 48 * 3600 * 1000);
+// Une tuile qui a déjà servi s'archive, elle ne se supprime pas.
+const aServi = (onglet, x) => DEP.some((d) => (onglet === 'groupes' ? d.groupe === x.nom : d.groupe === x.groupe && d.categorie === x.nom));
+const archives = () => D.groupes.filter((x) => x.etat === 'archivé').map((x) => ({ onglet: 'groupes', x: x })).concat(D.categories.filter((x) => x.etat === 'archivé').map((x) => ({ onglet: 'catégories', x: x })));
+const corbeille = () => DEP.filter((d) => d.etat === 'corbeille').sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ onglet: 'dépenses', x: x }))
+  .concat(D.groupes.filter((x) => x.etat === 'corbeille').map((x) => ({ onglet: 'groupes', x: x })), D.categories.filter((x) => x.etat === 'corbeille').map((x) => ({ onglet: 'catégories', x: x })));
+
+// Où en est le mois : la part écoulée, les jours qui restent.
+function avancement(m) {
+  const now = new Date(), cur = moisCourant();
+  if (m < cur) return { part: 1, reste: 0 };
+  if (m > cur) return { part: 0, reste: 0 };
+  const n = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return { part: now.getDate() / n, reste: n - now.getDate() };
+}
+// Règle 7 : vert si on dépense moins vite que le mois n'avance, orange si plus vite, rouge si dépassé.
+function etatDe(dep, b, part) {
+  if (b == null) return 'libre';
+  if (dep > b) return 'rouge';
+  if (dep > 0 && dep / b > part) return 'orange';
+  return 'vert';
+}
+function bilan(m) {
+  const l = depsMois(m), av = avancement(m), par = {};
+  l.forEach((d) => { par[d.groupe] = (par[d.groupe] || 0) + nb(d.montant); });
+  const lignes = groupes().map((g) => { const dep = arr(par[g.nom] || 0), b = budget(g); return { g: g, dep: dep, b: b, etat: etatDe(dep, b, av.part) }; });
+  const total = somme(l), env = lignes.reduce((s, x) => s + (x.b || 0), 0), depEnv = arr(lignes.reduce((s, x) => s + (x.b ? x.dep : 0), 0)), bm = budgetMois();
+  // Avec un budget du mois, on lui compare tout le dépensé. Sans, on retombe sur la somme des enveloppes.
+  return { lignes: lignes, total: total, n: l.length, enveloppes: env, budgetTotal: bm || env, depEnv: bm ? total : depEnv, hors: bm ? 0 : arr(total - depEnv), av: av };
+}
+const alertes = () => bilan(moisCourant()).lignes.filter((x) => x.etat === 'rouge' || x.etat === 'orange').sort((a, b) => (a.etat === b.etat ? b.dep / b.b - a.dep / a.b : a.etat === 'rouge' ? -1 : 1));
+// Les lieux proposés sur l'écran du montant, appris dans les notes déjà saisies.
+// D'abord les habitudes de la catégorie, puis celles de tout le groupe : chaque achat d'un même groupe propose les mêmes lieux.
+// À égalité de fréquence, le lieu utilisé le plus récemment passe devant.
+function notesDe(g, garde) {
+  const n = {};
+  deps().forEach((d) => { if (d.groupe === g && d.note && garde(d)) { const x = (n[d.note] = n[d.note] || { nom: d.note, n: 0, le: '' }); x.n++; if (d.date > x.le) x.le = d.date; } });
+  return Object.keys(n).map((k) => n[k]).sort((a, b) => b.n - a.n || (a.le < b.le ? 1 : a.le > b.le ? -1 : a.nom.localeCompare(b.nom, 'fr')));
+}
+function lieuxDe(g, c) {
+  const l = notesDe(g, (d) => d.categorie === c).slice(0, 3).map((x) => x.nom);
+  notesDe(g, () => true).forEach((x) => { if (l.length < 3 && l.indexOf(x.nom) < 0) l.push(x.nom); });
+  return l;
+}
+// Le lieu coché d'avance : seulement une vraie habitude, c'est-à-dire le lieu le plus fréquent de la catégorie, vu au moins deux fois.
+function habitudeDe(g, c) { const l = notesDe(g, (d) => d.categorie === c); return l.length && l[0].n >= 2 ? l[0].nom : ''; }
+
+/* ---------- écrire : un geste est appliqué tout de suite, puis envoyé ---------- */
+function appliquer(g) {
+  const table = g.onglet === 'dépenses' ? DEP : g.onglet === 'groupes' ? D.groupes : g.onglet === 'catégories' ? D.categories : null;
+  if (g.action === 'ecrire' && table) {
+    const i = table.findIndex((x) => x.id === g.ligne.id);
+    if (i >= 0) Object.assign(table[i], g.ligne); else table.push(Object.assign({ etat: 'actif' }, g.ligne));
+  } else if (g.action === 'changer_etat' && table) {
+    const x = table.find((y) => y.id === g.id); if (!x) return;
+    if (g.etat === 'restaurer') { x.etat = x.etat === 'corbeille' ? (x.etat_avant || 'actif') : 'actif'; x.etat_avant = ''; }
+    else { if (g.etat === 'corbeille' && x.etat !== 'corbeille') x.etat_avant = x.etat || 'actif'; x.etat = g.etat; }
+  } else if (g.action === 'renommer' && table) {
+    const x = table.find((y) => y.id === g.id); if (!x) return;
+    const ancien = x.nom; x.nom = g.nom;
+    if (g.onglet === 'groupes') { D.categories.forEach((c) => { if (c.groupe === ancien) c.groupe = g.nom; }); DEP.forEach((d) => { if (d.groupe === ancien) d.groupe = g.nom; }); }
+    else DEP.forEach((d) => { if (d.groupe === x.groupe && d.categorie === ancien) d.categorie = g.nom; });
+  } else if (g.action === 'reglage') D.reglages[g.cle] = g.valeur;
+}
+function geste(g, silencieux) {
+  appliquer(g);
+  if (!ESSAI) FILE.push({ k: idNeuf('g'), g: g, depuis: Date.now() });
+  garder();
+  if (!silencieux) { rendre(); synchroniser(); }
+}
+async function appel(corps) {
+  const r = await fetch(ADRESSE_SCRIPT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ code: CODE, qui: QUI }, corps)) });
+  return r.json();
+}
+async function synchroniser() {
+  if (ESSAI || !CODE || SYNC.enCours) return;
+  SYNC.enCours = true;
+  try {
+    if (FILE.length) {
+      const lot = FILE.slice(); lot.forEach((x) => { x.vol = true; });
+      const r = await appel({ action: 'lot', gestes: lot.map((x) => x.g) });
+      if (!r.ok) throw new Error(r.erreur || 'refus');
+      (r.resultats || []).forEach((res, i) => { if (!res.ok) REJETS.push({ g: lot[i].g, erreur: res.erreur, le: Date.now() }); });
+      const partis = new Set(lot.map((x) => x.k));
+      FILE = FILE.filter((x) => !partis.has(x.k));
+      garder();
+    }
+    const an = auj().slice(0, 4);
+    const rep = await Promise.all([appel({ action: 'depart' }), appel({ action: 'lire', onglet: 'dépenses', annee: an, corbeille: '1' })]);
+    if (!rep[0].ok || !rep[1].ok) throw new Error(rep[0].erreur || rep[1].erreur || 'refus');
+    if (!FILE.length) {   // rien de neuf pendant l'aller-retour : la feuille fait foi
+      D = { groupes: rep[0].groupes, categories: rep[0].categories, listes: rep[0].listes, reglages: rep[0].reglages || {} };
+      DEP = rep[1].lignes;
+    }
+    SYNC.version = rep[0].version || ''; mem.ecrit('vscript', SYNC.version);
+    SYNC.dernier = Date.now(); mem.ecrit('sync', SYNC.dernier); SYNC.horsLigne = false;
+    garder();
+    recalculAnnuel();
+  } catch (e) {
+    FILE.forEach((x) => { delete x.vol; });
+    if (String(e.message) === 'Non autorisé') { F = { type: 'code', erreur: 'La feuille a refusé le code. Tape-le de nouveau.' }; } else SYNC.horsLigne = true;
+  } finally {
+    SYNC.enCours = false; rendre();
+    if (FILE.some((x) => !x.vol) && !SYNC.horsLigne && !F) setTimeout(synchroniser, 400);
+  }
+}
+
+/* ---------- l'ordre des tuiles : les plus utilisées en haut, les autres en bas ---------- */
+function recalculerOrdre() {
+  const depuis = new Date(); depuis.setFullYear(depuis.getFullYear() - 1);
+  const l = deps().filter((d) => d.date >= iso(depuis));
+  if (l.length < 20) return false;
+  const ng = {}, nc = {};
+  l.forEach((d) => { ng[d.groupe] = (ng[d.groupe] || 0) + 1; const k = d.groupe + '|' + d.categorie; nc[k] = (nc[k] || 0) + 1; });
+  const classer = (liste, compte, onglet) => liste.slice().sort((a, b) => compte(b) - compte(a) || tri(a, b)).forEach((x, i) => { if (nb(x.ordre) !== i + 1) geste({ action: 'ecrire', onglet: onglet, ligne: { id: x.id, ordre: i + 1 } }, true); });
+  classer(groupes(), (g) => ng[g.nom] || 0, 'groupes');
+  groupes().forEach((g) => classer(cats(g.nom), (c) => nc[g.nom + '|' + c.nom] || 0, 'catégories'));
+  geste({ action: 'reglage', cle: 'ordre_le', valeur: auj() }, true);
+  return true;
+}
+// Une fois par an : au premier lancement de l'année, si l'année passée a des saisies.
+function recalculAnnuel() {
+  const an = auj().slice(0, 4), fait = String(D.reglages.ordre_le || '').slice(0, 4);
+  if (fait === an || !deps().some((d) => String(d.date).slice(0, 4) < an)) return;
+  if (recalculerOrdre()) { garder(); setTimeout(synchroniser, 400); }
+}
+
+/* ---------- mode essai : les listes de départ, sans feuille ---------- */
+function graine() {
+  // L'ordre de départ suit l'usage réel relevé dans les saisies de 2026, puis le choix de Mandiaye : Divers après Transport.
+  const G = [['Alimentation', '🛒', '#008A17', 'enveloppe'], ['Santé', '❤️', '#EE7FAC', 'libre'], ['Enfants', '🧒', '#257DE0', 'enveloppe'], ['Loisirs', '🎉', '#00B894', 'enveloppe'],
+    ['Maison', '🏠', '#F47230', 'enveloppe'], ['Transport', '🚗', '#6A4CE2', 'enveloppe'], ['Divers', '•••', '#008C99', 'enveloppe'], ['Sénégal', '🌍', '#F2A600', 'libre'], ['Fêtes', '🌟', '#EC4647', 'enveloppe'], ['Projets', '📁', '#A3561A', 'libre']];
+  const C = { 'Alimentation': 'Courses 🧺|Boulangerie 🥖|Marché 🥬|Restaurant 🍽️|Boucherie 🥩|Livraison repas 🛵', 'Santé': 'Pharmacie 💊|Médecin 🩺|Dentiste 🦷|Optique 👓', 'Enfants': 'Vêtements/chaussures enfants 👕|Inscription École/Univ 🎓|Sorties enfants 🎠|Cantine 🍲|Activités/sport enfants ⚽|Fournitures scolaires ✏️', 'Loisirs': 'Potager 🌱|Jeux 🎮|Vacances ✈️|Cinéma 🎬|Voyage ✈️|Sports/Fitness 🏃|Cultures/livres/DVD 📚|Sorties 🎵', 'Maison': 'Déco/meubles 🪑|Réparation/Bricolage 🔨|Produits ménagers 🧹|Électroménager 🫧|Granulés 🪵', 'Transport': 'Carburant ⛽|Péage 🛣️|Parking 🅿️|Train/RER 🚆|Taxi/VTC 🚕', 'Divers': 'Imprévus ⚠️|Cadeaux 🎁|Abonnements ponctuels 📱|Dons 🤲', 'Sénégal': 'Achats Sénégal 🛍️|Envoi famille 💸', 'Fêtes': 'Noël 🎄|Tabaski 🌟|Korité 🌙' };
+  const L = { moyen: ['Carte', 'Espèces', 'Ticket resto', 'Carte du Sénégal'], qui_rembourse: ['Sécu', 'Mutuelle', 'CE', 'Autres'], parent: ['Mandiaye', 'Julie'] };
+  const d = { groupes: [], categories: [], listes: [], reglages: { point_zero: '2027-01-01' } };
+  G.forEach((g, i) => d.groupes.push({ id: 'grp-' + i, nom: g[0], icone: g[1], couleur: g[2], type_budget: g[3], budget: '', ordre: i + 1, etat: 'actif' }));
+  Object.keys(C).forEach((g) => C[g].split('|').forEach((c, i) => { const p = c.lastIndexOf(' '); d.categories.push({ id: 'cat-' + g + i, groupe: g, nom: c.slice(0, p), icone: c.slice(p + 1), ordre: i + 1, etat: 'actif' }); }));
+  Object.keys(L).forEach((l) => L[l].forEach((v, i) => d.listes.push({ id: 'lst-' + l + i, liste: l, valeur: v, ordre: i + 1, etat: 'actif' })));
+  return d;
+}
+// Des dépenses inventées, pour voir les écrans remplis. Seulement en mode essai.
+function exemples() {
+  let s = 2027; const h = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  const P = [['Alimentation', 'Courses', ['Leclerc', 'Leclerc', 'Grand Frais', 'Beka'], 28, 95, 6], ['Alimentation', 'Boulangerie', ['La Mie de Lay'], 4, 12, 5], ['Alimentation', 'Restaurant', ['Burger King', 'Le Bistrot'], 25, 70, 1.3], ['Alimentation', 'Marché', ['Marché de Nancy'], 15, 40, 1.5],
+    ['Transport', 'Carburant', ['Total', 'Leclerc'], 50, 80, 3], ['Transport', 'Péage', ['APRR'], 12, 35, 1], ['Enfants', 'Vêtements/chaussures enfants', ['Decathlon', 'Amazon'], 20, 80, 2], ['Enfants', 'Fournitures scolaires', ['Amazon'], 10, 40, 1],
+    ['Santé', 'Pharmacie', [''], 8, 30, 2], ['Santé', 'Médecin', [''], 26, 60, 1], ['Loisirs', 'Cinéma', ['Kinepolis'], 20, 45, 1], ['Loisirs', 'Potager', ['Jardiland'], 12, 50, 1], ['Maison', 'Réparation/Bricolage', ['Leroy Merlin'], 15, 90, 1.5], ['Divers', 'Cadeaux', ['Amazon'], 15, 60, 1.5], ['Divers', 'Imprévus', [''], 10, 80, 1.5]];
+  const now = new Date(), an = now.getFullYear(), l = [];
+  for (let m = 0; m <= now.getMonth(); m++) {
+    const fin = m === now.getMonth() ? now.getDate() : new Date(an, m + 1, 0).getDate(), poids = fin / new Date(an, m + 1, 0).getDate();
+    P.forEach((p) => { const n = Math.round(p[5] * poids * (0.7 + h() * 0.6)); for (let i = 0; i < n; i++) l.push({ id: 'ex-' + l.length, date: iso(new Date(an, m, 1 + Math.floor(h() * fin))), montant: arr(p[3] + h() * (p[4] - p[3])), groupe: p[0], categorie: p[1], note: p[2][Math.floor(h() * p[2].length)], moyen: h() < 0.85 ? 'Carte' : 'Espèces', rembourse_par: p[1] === 'Médecin' ? 'Sécu' : '', saisi_par: h() < 0.6 ? 'Mandiaye' : 'Julie', saisi_le: '', etat: 'actif' }); });
+  }
+  const hier = (k) => iso(new Date(an, now.getMonth(), Math.max(1, now.getDate() - k)));
+  [['Loisirs', 'Vacances', 'Booking', 96, 3], ['Loisirs', 'Cinéma', 'Kinepolis', 42, 1], ['Transport', 'Carburant', 'Total', 62, 2], ['Transport', 'Péage', 'APRR', 35, 2]].forEach((x) => l.push({ id: 'ex-' + l.length, date: hier(x[4]), montant: x[3], groupe: x[0], categorie: x[1], note: x[2], moyen: 'Carte', rembourse_par: '', saisi_par: 'Mandiaye', saisi_le: '', etat: 'actif' }));
+  DEP = l.sort((a, b) => (a.date < b.date ? -1 : 1));
+  const B = { 'Alimentation': 1095, 'Transport': 270, 'Enfants': 390, 'Loisirs': 130, 'Maison': 220, 'Divers': 685, 'Fêtes': 500 };
+  D.groupes.forEach((g) => { if (B[g.nom]) { g.type_budget = 'enveloppe'; g.budget = B[g.nom]; } });
+  D.reglages.budget_mois = 3600; D.reglages.exemples = 'oui'; garder();
+}
+
+// En mode essai, si le fichier « essai-donnees.json » est posé à côté de la page, il remplit l'appli avec de vraies dépenses.
+// Ce fichier n'est jamais mis en ligne avec la vraie appli. « auto » : seulement la première fois qu'on voit cette version du fichier.
+async function chargerReel(auto) {
+  try {
+    const r = await fetch('essai-donnees.json', { cache: 'no-store' }); if (!r.ok) return false;
+    const j = await r.json(); if (auto && mem.lit('essai_v', '') === j.version) return false;
+    const avant = D && !D.reglages.exemples ? D : null;   // on garde les budgets déjà fixés à la main, pas ceux des exemples
+    D = graine();
+    if (avant) { D.groupes.forEach((g) => { const a = avant.groupes.find((x) => x.nom === g.nom); if (a) { g.type_budget = a.type_budget; g.budget = a.budget; } }); if (avant.reglages.budget_mois) D.reglages.budget_mois = avant.reglages.budget_mois; }
+    DEP = j.lignes.map((x, i) => ({ id: 'anc-' + i, date: x.date, montant: x.montant, groupe: x.groupe, categorie: x.categorie, note: x.note || '', moyen: 'Carte', rembourse_par: '', saisi_par: '', saisi_le: '', etat: 'actif' }));
+    D.reglages.reelles = 'oui'; garder(); mem.ecrit('essai_v', j.version); return true;
+  } catch (e) { return false; }
+}
+
+/* ============================================================
+   LES ÉCRANS
+   ============================================================ */
+function barreOnglets() {
+  const n = alertes().length;
+  const o = [['accueil', 'Accueil', 'maison'], ['saisir', 'Saisir', 'plus'], ['alertes', 'Alertes', 'alerte'], ['histo', 'Historique', 'horloge'], ['param', 'Paramètres', 'reglages']];
+  return '<nav aria-label="Onglets">' + o.map((x) => '<button type="button" data-a="onglet" data-v="' + x[0] + '"' + (E.onglet === x[0] ? ' aria-current="page"' : '') + (x[0] === 'alertes' && n ? ' aria-label="Alertes, ' + pluriel(n, 'groupe') + '"' : '') + '>' + ico(x[2]) + x[1] + (x[0] === 'alertes' && n ? '<span class="puce">' + n + '</span>' : '') + '</button>').join('') + '</nav>';
+}
+const jauge = (pct, couleur, repere) => '<span class="jauge"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%;background:' + couleur + '"></i>' + (repere != null ? '<b style="left:' + Math.min(100, repere) + '%"></b>' : '') + '</span>';
+const COUL_ETAT = { vert: 'var(--etat-vert)', orange: 'var(--etat-orange)', rouge: 'var(--etat-rouge)', libre: 'var(--etat-gris)' };
+const teteSimple = (titre, sous, droite) => '<header class="tete"><div class="flex1"><h1 class="t">' + titre + '</h1><p>' + sous + '</p></div>' + (droite || '') + '</header>';
+const teteRetour = (titre, sous, action, droite) => '<header class="tete petite"><button type="button" class="rond" data-a="' + action + '" aria-label="Retour">' + ico('retour', 22, 'currentColor', 2.5) + '</button><div class="flex1"><h1 class="t coupe">' + titre + '</h1><p class="coupe">' + sous + '</p></div>' + (droite || '') + '</header>';
+const pEssai = () => (ESSAI ? '<span class="pastille p-essai">' + (D.reglages.exemples ? 'Exemple' : D.reglages.reelles ? 'Réel 2026' : 'Essai') + '</span>' : '');
+
+/* ----- 1. Accueil ----- */
+function vAccueil() {
+  const m = moisCourant(), b = bilan(m), duJour = deps().filter((d) => d.date === auj());
+  const avecBudget = b.budgetTotal > 0, dep = avecBudget ? b.depEnv : b.total, et = avecBudget ? etatDe(b.depEnv, b.budgetTotal, b.av.part) : 'libre';
+  const pct = avecBudget ? Math.round(b.depEnv / b.budgetTotal * 100) : 0, C = 2 * Math.PI * 38;
+  const attente = FILE.length ? Date.now() - Math.min.apply(null, FILE.map((x) => x.depuis)) : 0;
+  const top = b.lignes.slice().sort((x, y) => y.dep - x.dep || (y.b || 0) - (x.b || 0)).slice(0, 4);
+  return '<header class="tete-verte"><div class="entre" style="padding:0 4px"><div class="flex1"><h1 class="t coupe">Bonjour ' + esc(QUI || 'à vous') + '</h1><p class="sous">' + (ESSAI ? 'Mode essai · rien n’est envoyé à la feuille' : 'Vue d’ensemble de ' + nomMois(m)) + '</p></div>' +
+    '<div class="horloge" role="img" aria-label="' + (FILE.length ? pluriel(FILE.length, 'envoi') + ' en attente' : 'Tout est envoyé') + '">' + ico('horloge', 22, '#fff') + (FILE.length ? '<span class="puce">' + FILE.length + '</span>' : '') + '</div></div>' +
+    '<section class="mois-carte"><div class="pile"><p class="lab">Dépenses du mois</p><p class="chiffre t' + (et === 'rouge' ? ' c-rouge' : '') + '">' + eur(dep) + '</p>' +
+    '<p class="lab">' + (avecBudget ? 'sur ' + eur(b.budgetTotal) + ' · ' : '') + (b.av.reste ? pluriel(b.av.reste, 'jour') + (b.av.reste > 1 ? ' restants' : ' restant') : 'dernier jour du mois') + '</p>' +
+    (et === 'rouge' ? '<p><span class="pastille p-rouge">Dépassé de ' + eur(dep - b.budgetTotal) + '</span></p>' : avecBudget && b.hors > 0 ? '<p class="lab">+ ' + eur(b.hors) + ' hors enveloppes</p>' : !avecBudget ? '<p class="lab">Aucun budget fixé</p>' : '') + '</div>' +
+    (avecBudget ? '<div class="anneau" role="img" aria-label="' + pct + ' % du budget dépensé"><svg aria-hidden="true" width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" fill="none" stroke="#E6EFE9" stroke-width="10"/><circle cx="46" cy="46" r="38" fill="none" stroke="' + COUL_ETAT[et] + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (Math.min(pct, 100) / 100 * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 46 46)"/></svg><div><span class="t' + (et === 'rouge' ? ' c-rouge' : '') + '" style="font-size:' + (pct > 99 ? 17 : 20) + 'px;line-height:22px;font-weight:800">' + pct + '\u00a0%</span><span class="d" style="font-size:11px;line-height:14px;font-weight:600">du budget</span></div></div>' : '') +
+    '</section></header><main style="padding-top:12px">' +
+    (attente > 864e5 ? '<p class="attente">' + pluriel(FILE.length, 'envoi') + ' en attente depuis plus d’un jour. Tout partira au retour du réseau.</p>' : '') +
+    '<button type="button" class="carte jour" data-a="voir-jour"><span class="pile"><b>Dépenses du jour</b><span class="d" style="font-size:13px">' + (duJour.length ? pluriel(duJour.length, 'dépense') + ' aujourd’hui' : 'Rien aujourd’hui') + '</span></span><span class="v t">' + eur(somme(duJour)) + '</span></button>' +
+    '<div class="quatre">' + top.map((x) => '<button type="button" class="carte" data-a="voir-groupe" data-v="' + esc(x.g.nom) + '"><span class="ligne" style="gap:8px">' + carre(x.g.icone, x.g.couleur, 32) + '<span class="nom coupe">' + esc(x.g.nom) + '</span></span>' +
+      '<span class="pile"><span class="v t' + (x.etat === 'rouge' ? ' c-rouge' : x.etat === 'orange' ? ' c-orange' : '') + '">' + eur(x.dep) + '</span><span class="sur">' + (x.b ? 'sur ' + eur(x.b) : 'sans plafond') + '</span></span>' + jauge(x.b ? x.dep / x.b * 100 : 0, COUL_ETAT[x.etat]) + '</button>').join('') + '</div>' +
+    '<div class="flex1"></div><button type="button" class="gros" data-a="onglet" data-v="saisir">' + ico('plus', 22, '#fff', 2.5) + 'Saisir une dépense</button></main>';
+}
+
+/* ----- 2. Saisir : le groupe, la catégorie, le montant ----- */
+const tuile = (action, valeur, icone, couleur, nom) => '<button type="button" class="tuile" data-a="' + action + '" data-v="' + esc(valeur) + '">' + carre(icone, couleur) + '<span class="n">' + esc(nom) + '</span></button>';
+const tuilePlus = (action, valeur) => '<button type="button" class="tuile plus" data-a="' + action + '" data-v="' + esc(valeur || '') + '"><span class="carre" aria-hidden="true">' + ico('plus', 24, '#5B665F', 2.5) + '</span><span class="n">Ajouter</span></button>';
+function vSaisir() {
+  const s = E.s, titre = s.id ? 'Modifier' : 'Saisir';
+  if (s.etape === 1) {
+    const g = groupes();
+    return teteRetour(titre, 'Étape 1 sur 3 · le groupe', 'saisir-retour') + '<main><div class="grille">' + g.map((x) => tuile('saisir-groupe', x.nom, x.icone, x.couleur, x.nom)).join('') + (g.length < 12 ? tuilePlus('tuile-neuve', '') : '') + '</div></main>';
+  }
+  const G = groupe(s.g);
+  if (s.etape === 2) {
+    const c = cats(s.g);
+    return teteRetour(titre, 'Étape 2 sur 3 · la catégorie', 'saisir-retour') + '<main><div><span class="etiquette">' + carre(G.icone, G.couleur, 24) + '<span class="coupe">' + esc(s.g) + '</span></span></div>' +
+      (c.length ? '' : '<p class="d">Rien ici pour l’instant. Touche Ajouter pour créer la première tuile.</p>') + '<div class="grille">' + c.map((x) => tuile('saisir-cat', x.nom, x.icone, G.couleur, x.nom)).join('') + (c.length < 12 ? tuilePlus('tuile-neuve', s.g) : '') + '</div></main>';
+  }
+  let place = 0; const lieux = lieuxDe(s.g, s.c).filter((l, i) => { place += l.length; return i === 0 || place <= (window.innerWidth < 380 ? 15 : 24); }), m = nb(s.m), dateTxt = s.date === auj() ? 'Aujourd’hui' : Number(s.date.slice(8)) + ' ' + MOIS_ABR[Number(s.date.slice(5, 7)) - 1];
+  const aff = s.m ? insec(s.m.replace(/^\d+/, (x) => Number(x).toLocaleString('fr-FR'))) + '\u00a0€' : '0\u00a0€';
+  const T = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'x'];
+  return teteRetour(titre, 'Étape 3 sur 3 · le montant', 'saisir-retour') + '<main style="gap:10px">' +
+    '<div class="entre"><button type="button" class="etiquette" data-a="saisir-rechoisir">' + carre(cat(s.g, s.c).icone, G.couleur, 24) + '<span class="coupe">' + esc(s.g) + ' · ' + esc(s.c) + '</span></button>' +
+    '<label class="puce-bouton datebtn" data-a="date" style="height:36px;font-weight:600">' + ico('calendrier', 16, '#5B665F') + dateTxt + '<input type="date" id="dateIn" aria-label="Date de la dépense" value="' + s.date + '" max="' + auj() + '"></label></div>' +
+    '<div class="montant"><p class="v t' + (s.m ? '' : ' vide') + '">' + aff + '</p><p class="d" style="font-size:14px">' + (s.note ? 'Note : ' + esc(s.note) + (s.noteAuto ? ', comme d’habitude' : '') : 'Sans note') + '</p></div>' +
+    '<div class="rangee"><button type="button" class="choix fin" data-a="ouvrir" data-v="moyen">' + ico('carte', 16) + '<span>' + esc(s.moyen) + '</span></button>' +
+    '<button type="button" class="choix fin' + (s.remb ? ' bleu' : '') + '" data-a="ouvrir" data-v="remb">' + ico('rendu', 16) + '<span>' + (s.remb ? 'Remboursé par ' + esc(s.remb) : 'À rembourser ?') + '</span></button></div>' +
+    '<div class="rangee" role="group" aria-label="Note">' + lieux.map((l) => '<button type="button" class="choix" data-a="note" data-v="' + esc(l) + '" aria-pressed="' + (s.note === l) + '">' + (s.note === l ? ico('coche', 16, 'currentColor', 2.5) : '') + '<span>' + esc(l) + '</span></button>').join('') +
+    '<button type="button" class="choix souple" data-a="ouvrir" data-v="note" aria-pressed="' + (!!s.note && lieux.indexOf(s.note) < 0) + '">' + ico('crayon', 16) + '<span>' + (s.note && lieux.indexOf(s.note) < 0 ? esc(s.note) : 'Autre') + '</span></button></div>' +
+    '<div class="clavier">' + T.map((k) => '<button type="button" data-a="touche" data-v="' + k + '"' + (k === 'x' ? ' aria-label="Effacer"' : '') + '>' + (k === 'x' ? ico('effacer', 26) : k) + '</button>').join('') + '</div>' +
+    '<button type="button" class="gros" data-a="valider"' + (m > 0 ? '' : ' disabled') + '>' + ico('coche', 22, '#fff', 2.5) + (s.id ? 'Enregistrer' : 'Valider') + '</button></main>';
+}
+function frappe(s, k) {
+  if (k === 'x') return s.slice(0, -1);
+  if (k === ',') return s.indexOf(',') >= 0 ? s : (s || '0') + ',';
+  const p = s.split(',');
+  if (p.length > 1) return p[1].length >= 2 ? s : s + k;
+  if (p[0] === '0') return k;
+  return p[0].length >= 6 ? s : s + k;
+}
+
+/* ----- 3. Alertes ----- */
+function vAlertes() {
+  const a = alertes(), m = moisCourant(), av = avancement(m), serre = a.length > 3;
+  if (!a.length) return teteSimple('Alertes', 'Rien à surveiller') + '<main><div class="vide"><span class="carre" style="width:72px;height:72px;background:var(--etat-vert-fond)">' + ico('coche', 36, '#0B6B40', 2.5) + '</span><b class="t">Tout est dans le rythme</b><span>' + (bilan(m).budgetTotal ? 'Aucune enveloppe ne part trop vite ce mois-ci.' : 'Fixe une enveloppe dans les Paramètres pour être prévenu.') + '</span></div></main>';
+  return teteSimple('Alertes', pluriel(a.length, 'groupe') + ' à surveiller') + '<main>' + a.map((x) => {
+    const par = {}; depsMois(m).forEach((d) => { if (d.groupe === x.g.nom) par[d.categorie] = (par[d.categorie] || 0) + nb(d.montant); });
+    const pese = Object.keys(par).sort((p, q) => par[q] - par[p]).slice(0, 2), r = x.etat === 'rouge';
+    return '<button type="button" class="carte alerte" data-a="voir-groupe" data-v="' + esc(x.g.nom) + '"><span class="ligne">' + carre(x.g.icone, x.g.couleur, 40) + '<span class="flex1 coupe t" style="font-size:17px;font-weight:700">' + esc(x.g.nom) + '</span><span class="pastille ' + (r ? 'p-rouge">Dépassé' : 'p-orange">Trop rapide') + '</span></span>' +
+      '<span class="ligne" style="align-items:baseline"><span class="v t ' + (r ? 'c-rouge' : 'c-orange') + '">' + eur(x.dep) + '</span><span class="d" style="font-size:14px">sur ' + eur(x.b) + '</span></span>' + jauge(x.dep / x.b * 100, COUL_ETAT[x.etat], r ? null : av.part * 100) +
+      '<span style="font-size:14px">' + (r ? eur(x.dep - x.b) + ' au-dessus de l’enveloppe. Il reste ' + pluriel(av.reste, 'jour') + '.' : Math.round(x.dep / x.b * 100) + '\u00a0% dépensés à ' + Math.round(av.part * 100) + '\u00a0% du mois. Il reste ' + eur(x.b - x.dep) + ' pour ' + pluriel(av.reste, 'jour') + '.') + '</span>' +
+      (serre ? '' : '<span class="pese"><span class="d" style="font-size:12px;font-weight:700">Ce qui pèse le plus</span>' + pese.map((c) => '<span class="entre"><span class="coupe">' + esc(c) + '</span><b>' + eur(par[c]) + '</b></span>').join('') + '</span>') + '</button>';
+  }).join('') + '</main>';
+}
+
+/* ----- 4. Historique : par date, par catégorie, par lieu, par mois ----- */
+function vHisto() {
+  const h = E.h, vues = [['date', 'Date'], ['cat', 'Catégorie'], ['lieu', 'Lieu'], ['mois', 'Mois']];
+  let l = depsMois(h.mois);
+  if (h.filtre) l = l.filter((d) => (h.filtre.t === 'groupe' ? d.groupe === h.filtre.v : (d.note || '') === h.filtre.v));
+  const seg = '<div class="segments" role="group" aria-label="Affichage" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + vues.map((v) => '<button type="button" data-a="histo-vue" data-v="' + v[0] + '" aria-pressed="' + (h.vue === v[0]) + '">' + v[1] + '</button>').join('') + '</div>';
+  const puceMois = '<button type="button" class="puce-bouton" data-a="ouvrir" data-v="mois">' + ico('calendrier', 16, '#5B665F') + Maj(nomMois(h.mois)) + '</button>';
+  if (h.vue === 'mois') return teteSimple('Historique', 'Année ' + h.mois.slice(0, 4) + ', mois par mois', pEssai()) + '<main>' + seg + '<div class="defile">' + vMois() + '</div></main>';
+  const tete = teteSimple('Historique', pluriel(l.length, 'dépense') + ' · ' + eur(somme(l)), pEssai() + puceMois);
+  const rien = '<div class="vide"><b class="t">Rien en ' + nomMois(h.mois) + '</b><span>Les dépenses saisies apparaîtront ici.</span></div>';
+  if (h.vue === 'date') {
+    const filtre = h.filtre ? '<div><button type="button" class="puce-bouton" data-a="filtre-fin" style="height:36px">' + esc(h.filtre.v || 'Sans note') + ico('croix', 14, '#5B665F', 2.5) + '</button></div>' : '';
+    const jours = {}; l.forEach((d) => { (jours[d.date] = jours[d.date] || []).push(d); });
+    const corps = Object.keys(jours).sort().reverse().map((j) => { const dt = new Date(j + 'T12:00:00');
+      return '<div class="entete-jour"><span>' + JOURS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MOIS[dt.getMonth()] + '</span><span>' + eur(somme(jours[j])) + '</span></div>' + jours[j].slice().reverse().map((d) => { const G = groupe(d.groupe), extra = [d.note || 'Sans note']; if (d.moyen && d.moyen !== 'Carte') extra.push(d.moyen);
+        return '<button type="button" class="rang" data-a="dep" data-v="' + esc(d.id) + '">' + carre(cat(d.groupe, d.categorie).icone, G.couleur, 36) + '<span class="pile flex1"><span class="nom coupe">' + esc(d.categorie) + '</span><span class="note coupe">' + esc(extra.join(' · ')) + '</span></span>' + (d.rembourse_par ? '<span class="pastille p-bleu">à rembourser</span>' : '') + '<span class="v">' + eurc(nb(d.montant)) + '</span></button>'; }).join(''); }).join('');
+    return tete + '<main>' + seg + filtre + (l.length ? '<div class="defile">' + corps + '</div>' : rien) + '</main>';
+  }
+  const ligneBarre = (nom, n, v, max, couleur, action, valeur) => '<button type="button" class="barre" data-a="' + action + '" data-v="' + esc(valeur) + '"><span class="entre"><span class="coupe" style="font-size:15px;font-weight:700">' + esc(nom) + ' <span class="d" style="font-size:13px;font-weight:500">· ' + pluriel(n, 'achat') + '</span></span><b style="font-size:15px;white-space:nowrap">' + eur(v) + '</b></span>' + jauge(max ? v / max * 100 : 0, couleur) + '</button>';
+  if (h.vue === 'cat') {
+    const par = {}; l.forEach((d) => { const p = (par[d.groupe] = par[d.groupe] || { v: 0, n: 0 }); p.v += nb(d.montant); p.n++; });
+    const noms = Object.keys(par).sort((a, b) => par[b].v - par[a].v), max = noms.length ? par[noms[0]].v : 0, tot = somme(l);
+    if (!noms.length) return tete + '<main>' + seg + rien + '</main>';
+    return tete + '<main>' + seg + '<div class="defile"><figure class="carte figure"><figcaption><b class="t">Où est parti ' + nomMois(h.mois) + '</b><span class="d" style="font-size:13px">une couleur par groupe</span></figcaption>' +
+      '<div class="empile" role="img" aria-label="Part de chaque groupe : ' + noms.map((n) => esc(n) + ' ' + Math.round(par[n].v / tot * 100) + ' %').join(', ') + '">' + noms.map((n) => '<span title="' + esc(n) + '" style="flex:' + par[n].v.toFixed(2) + ' 1 0;background:' + coul(groupe(n).couleur) + '"></span>').join('') + '</div></figure>' +
+      '<div class="remplit">' + noms.map((n) => ligneBarre(n, par[n].n, par[n].v, max, coul(groupe(n).couleur), 'filtre-groupe', n)).join('') + '</div></div></main>';
+  }
+  const par = {}; l.forEach((d) => { const k = d.note || ''; const p = (par[k] = par[k] || { v: 0, n: 0 }); p.v += nb(d.montant); p.n++; });
+  let noms = Object.keys(par).filter((k) => k).sort((a, b) => par[b].v - par[a].v);
+  const autres = noms.slice(7), max = Math.max.apply(null, Object.keys(par).map((k) => par[k].v).concat([0]));
+  noms = noms.slice(0, 7);
+  if (!l.length) return tete + '<main>' + seg + rien + '</main>';
+  return tete + '<main>' + seg + '<div class="defile"><div class="remplit">' + noms.map((n, i) => ligneBarre(n, par[n].n, par[n].v, max, COUL_MOIS[i], 'filtre-lieu', n)).join('') +
+    (autres.length ? '<div class="barre" style="max-height:44px;min-height:44px"><span class="entre d" style="font-size:14px"><span>' + autres.length + (autres.length > 1 ? ' autres lieux' : ' autre lieu') + '</span><b>' + eur(autres.reduce((s, n) => s + par[n].v, 0)) + '</b></span></div>' : '') +
+    (par[''] ? ligneBarre('Sans note', par[''].n, par[''].v, max, '#B9B09F', 'filtre-lieu', '') : '') + '</div></div></main>';
+}
+function vMois() {
+  const h = E.h, an = h.mois.slice(0, 4), cur = moisCourant(), tot = [];
+  for (let i = 0; i < 12; i++) tot.push(somme(depsMois(an + '-' + String(i + 1).padStart(2, '0'))));
+  const finis = tot.map((v, i) => ({ v: v, i: i })).filter((x) => x.v > 0 && an + '-' + String(x.i + 1).padStart(2, '0') < cur);
+  const moy = finis.length ? finis.reduce((s, x) => s + x.v, 0) / finis.length : null, max = Math.max.apply(null, tot.concat([moy || 0, 1]));
+  let sel = h.sel; if (sel == null) sel = finis.length ? finis[finis.length - 1].i : Number(cur.slice(5, 7)) - 1;
+  const mSel = an + '-' + String(sel + 1).padStart(2, '0'), enCours = mSel === cur, pas = 25.83, H = 118;
+  const iCur = an === cur.slice(0, 4) ? Number(cur.slice(5, 7)) - 1 : -1;
+  let svg = '<svg role="img" aria-label="Dépenses de chaque mois de ' + an + (moy ? '. Moyenne ' + Math.round(moy) + ' euros' : '') + '. ' + Maj(MOIS[sel]) + ' : ' + Math.round(tot[sel]) + ' euros." viewBox="0 0 326 174" style="width:100%;height:auto;display:block">' +
+    (iCur >= 0 ? '<defs><pattern id="hach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="' + teinte(COUL_MOIS[iCur], 0.22) + '"/><line x1="0" y1="0" x2="0" y2="7" stroke="' + COUL_MOIS[iCur] + '" stroke-width="2.5"/></pattern></defs>' : '') +
+    '<line x1="8" y1="150" x2="318" y2="150" stroke="#EDE6DA" stroke-width="1"/>';
+  tot.forEach((v, i) => { const x = 11.9 + i * pas, hh = v > 0 ? Math.max(5, v / max * H) : 0;
+    if (hh) svg += '<path d="M' + x.toFixed(1) + ',150 v-' + (hh - 4).toFixed(1) + ' q0,-4 4,-4 h10 q4,0 4,4 v' + (hh - 4).toFixed(1) + ' z" fill="' + (i === iCur ? 'url(#hach)' : COUL_MOIS[i]) + '"/>';
+    svg += '<text x="' + (x + 9).toFixed(1) + '" y="167" text-anchor="middle" font-size="13" font-weight="' + (i === sel ? 800 : 500) + '" fill="' + (i === sel ? '#1B2420' : '#5B665F') + '">' + MOIS[i].charAt(0).toUpperCase() + '</text>' + (i === sel ? '<rect x="' + (x + 2).toFixed(1) + '" y="170.5" width="14" height="3" rx="1.5" fill="#1B2420"/>' : ''); });
+  if (moy) svg += '<line x1="8" y1="' + (150 - moy / max * H).toFixed(1) + '" x2="318" y2="' + (150 - moy / max * H).toFixed(1) + '" stroke="#6B756F" stroke-width="2" stroke-dasharray="7 5"/>';
+  tot.forEach((v, i) => { svg += '<rect data-a="histo-barre" data-v="' + i + '" x="' + (8 + i * pas).toFixed(1) + '" y="0" width="' + pas + '" height="174" fill="transparent"><title>' + Maj(MOIS[i]) + ' : ' + eur(v) + '</title></rect>'; });
+  svg += '</svg>';
+  const par = {}; depsMois(mSel).forEach((d) => { par[d.groupe] = (par[d.groupe] || 0) + nb(d.montant); });
+  const top = Object.keys(par).sort((a, b) => par[b] - par[a]).slice(0, 3), ecart = moy ? tot[sel] - moy : null;
+  const pill = enCours ? '<span class="pastille p-bleu">mois en cours</span>' : ecart == null || !tot[sel] ? '' : Math.abs(ecart) < 10 ? '<span class="pastille p-gris">dans la moyenne</span>' : ecart > 0 ? '<span class="pastille p-orange">' + eur(ecart) + ' de plus que la moyenne</span>' : '<span class="pastille p-vert">' + eur(-ecart) + ' de moins que la moyenne</span>';
+  const tri2 = finis.slice().sort((a, b) => b.v - a.v), cher = tri2[0], leger = tri2[tri2.length - 1];
+  return '<figure class="carte figure"><figcaption><b class="t">Dépensé chaque mois</b><span class="d" style="font-size:13px">moyenne <b style="color:var(--texte);font-size:13px">' + (moy ? eur(moy) : '—') + '</b></span></figcaption>' + svg +
+    '<p class="d" style="font-size:13px">' + (finis.length ? 'Touche une barre pour voir le mois. Le mois en cours est hachuré.' : 'La comparaison se remplira mois après mois.') + '</p></figure>' +
+    '<section class="carte detail"><div class="entre" style="align-items:flex-start;flex-wrap:wrap"><div><h2 class="d" style="font-size:15px">' + Maj(MOIS[sel]) + ' ' + an + '</h2><p class="v t">' + eur(tot[sel]) + '</p></div>' + pill + '</div>' +
+    '<div class="pile" style="gap:8px">' + top.map((n) => '<div class="ligne">' + carre(groupe(n).icone, groupe(n).couleur, 36) + '<span class="flex1 coupe" style="font-weight:600">' + esc(n) + '</span><b>' + eur(par[n]) + '</b></div>').join('') + '</div></section>' +
+    '<div class="deux"><div class="carte"><span class="d" style="font-size:13px">Le plus cher</span><b>' + (cher ? Maj(MOIS[cher.i]) : '—') + '</b><span class="t" style="font-size:20px;font-weight:800">' + (cher ? eur(cher.v) : '—') + '</span></div><div class="carte"><span class="d" style="font-size:13px">Le plus léger</span><b>' + (leger ? Maj(MOIS[leger.i]) : '—') + '</b><span class="t" style="font-size:20px;font-weight:800">' + (leger ? eur(leger.v) : '—') + '</span></div></div>';
+}
+
+/* ----- 5. Paramètres ----- */
+function vParam() {
+  const p = E.p;
+  if (!p) {
+    const etat = ESSAI ? 'Mode essai' : FILE.length ? pluriel(FILE.length, 'envoi') + ' en attente' : SYNC.horsLigne ? 'Hors ligne' : 'À jour';
+    const L = [['budgets', 'budget', '#008A17', 'Catégories et budgets', 'Renommer, archiver, fixer un budget'], ['projets', 'dossier', '#A3561A', 'Projets', cats('Projets').length ? pluriel(cats('Projets').length, 'projet') + (cats('Projets').length > 1 ? ' actifs' : ' actif') : 'Aucun projet pour l’instant'],
+      ['ordre', 'tri', '#6A4CE2', 'Ordre des tuiles', D.reglages.ordre_le ? 'Recalculé le ' + dateFr(D.reglages.ordre_le) : 'Recalculé le 1er janvier'], ['tel', 'tel', '#F47230', 'Ce téléphone', QUI || 'À choisir'], ['corbeille', 'poubelle', '#B3261E', 'Archives et corbeille', (archives().length ? pluriel(archives().length, 'archive') : 'Aucune archive') + ' · ' + (corbeille().length ? corbeille().length + ' à la corbeille' : 'corbeille vide')], ['sync', 'echange', '#008C99', 'Synchronisation', etat], ['code', 'cle', '#EE7FAC', 'Code d’accès', ESSAI ? 'Pas de code en mode essai' : 'Enregistré sur ce téléphone']];
+    return teteSimple('Paramètres', 'Foyer Diallo') + '<main>' + L.map((x) => '<button type="button" class="carte reglage" data-a="param" data-v="' + x[0] + '"><span class="carre" aria-hidden="true" style="width:48px;height:48px;background:' + teinte(x[2]) + '">' + ico(x[1], 24, x[2]) + '</span><span class="flex1"><b>' + x[3] + '</b><small class="coupe">' + esc(x[4]) + '</small></span>' + ico('chevron', 20, '#8A938D') + '</button>').join('') + '</main>';
+  }
+  if (p === 'budgets') {
+    const g = groupes(), env = g.reduce((s, x) => s + (budget(x) || 0), 0), bm = budgetMois();
+    const sous = bm ? (env > bm ? '<span class="c-rouge" style="font-weight:700">Enveloppes : ' + eur(env) + ', soit ' + eur(env - bm) + ' de trop</span>' : 'Réparti ' + eur(env) + ' sur ' + eur(bm) + ' · reste ' + eur(bm - env)) : env ? 'Somme des enveloppes : ' + eur(env) : 'Aucun budget fixé';
+    return teteRetour('Catégories et budgets', sous, 'param-retour') + '<main style="gap:8px">' +
+      '<button type="button" class="carte budget mois" data-a="budget-mois"><span class="carre" aria-hidden="true" style="width:34px;height:34px;background:#1E4A3E">' + ico('budget', 20, '#fff') + '</span><span class="flex1 coupe" style="font-size:15px;font-weight:700">Budget du mois</span>' + (bm ? '<span class="som">' + eur(bm) + '</span>' : '<span class="som libre">À fixer</span>') + ico('chevron', 18, '#C9D6D0') + '</button>' +
+      g.map((x) => '<button type="button" class="carte budget" data-a="enveloppe" data-v="' + esc(x.nom) + '">' + carre(x.icone, x.couleur, 34) + '<span class="flex1 coupe" style="font-size:15px;font-weight:700">' + esc(x.nom) + '</span>' + (budget(x) ? '<span class="som">' + eur(budget(x)) + '</span>' : '<span class="som libre">Libre</span>') + ico('chevron', 18, '#8A938D') + '</button>').join('') + '</main>';
+  }
+  if (p === 'enveloppe') {
+    const env = E.env, mois = env.type === 'mois', T = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'x'], moy = moyenneDe(mois ? null : E.g), reparti = groupes().reduce((s, x) => s + (budget(x) || 0), 0);
+    const aide = env.type === 'libre' ? 'Pas de plafond, pas d’alerte.' : mois && !env.m ? 'Sans budget du mois, l’appli prend la somme des enveloppes' + (reparti ? ' : ' + eur(reparti) + '.' : '.') : (mois ? 'Enveloppes réparties : ' + eur(reparti) + '. ' : '') + (moy == null ? 'Pas encore de moyenne : il faut un mois complet.' : 'Dépensé en moyenne : ' + eur(moy) + ' par mois');
+    return teteRetour(mois ? 'Budget du mois' : esc(E.g), mois ? 'Pour tout ce qui se saisit au téléphone' : 'Enveloppe du mois', 'param-retour-budgets', mois ? '' : '<button type="button" class="puce-bouton" data-a="tuiles" data-v="' + esc(E.g) + '">' + ico('crayon', 16, '#5B665F') + 'Tuiles</button>') + '<main style="gap:10px">' +
+      (mois ? '' : '<div class="segments" role="group" aria-label="Type de budget" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-a="env-type" data-v="enveloppe" aria-pressed="' + (env.type === 'enveloppe') + '">Enveloppe</button><button type="button" data-a="env-type" data-v="libre" aria-pressed="' + (env.type === 'libre') + '">Libre</button></div>') +
+      '<div class="montant"><p class="v t' + (env.type === 'libre' || !env.m ? ' vide' : '') + '">' + (env.type === 'libre' ? 'Libre' : env.m ? insec(env.m.replace(/^\d+/, (x) => Number(x).toLocaleString('fr-FR'))) + '\u00a0€' : '0\u00a0€') + '</p><p class="d" style="font-size:14px;text-align:center">' + aide + '</p></div>' +
+      '<div class="clavier"' + (env.type === 'libre' ? ' style="opacity:.35;pointer-events:none"' : '') + '>' + T.map((k) => '<button type="button" data-a="env-touche" data-v="' + k + '"' + (k === 'x' ? ' aria-label="Effacer"' : '') + '>' + (k === 'x' ? ico('effacer', 26) : k) + '</button>').join('') + '</div>' +
+      '<button type="button" class="gros" data-a="env-enregistrer"' + (env.type === 'enveloppe' && !(nb(env.m) > 0) ? ' disabled' : '') + '>' + ico('coche', 22, '#fff', 2.5) + 'Enregistrer</button></main>';
+  }
+  if (p === 'tuiles') {
+    const G = groupe(E.g), c = cats(E.g);
+    return teteRetour(esc(E.g), 'Touche une tuile pour la changer', E.depuisProjets ? 'param-retour' : 'param-retour-enveloppe') + '<main><div><button type="button" class="puce-bouton" data-a="tuile-ouvrir" data-v="groupes|' + esc(G.id) + '" style="height:40px">' + ico('crayon', 16, '#5B665F') + 'Renommer ou archiver le groupe</button></div>' +
+      '<div class="grille">' + c.map((x) => tuile('tuile-ouvrir', 'catégories|' + x.id, x.icone, G.couleur, x.nom)).join('') + (c.length < 12 ? tuilePlus('tuile-neuve', E.g) : '') + '</div></main>';
+  }
+  if (p === 'corbeille') {
+    const vue = E.cv || 'archives', A_ = archives(), C_ = corbeille(), l = vue === 'archives' ? A_ : C_;
+    const genre = (o) => (o.onglet === 'groupes' ? 'Groupe' : o.x.groupe === 'Projets' ? 'Projet' : 'Catégorie · ' + o.x.groupe);
+    const ligne = (o) => {
+      const x = o.x, dep = o.onglet === 'dépenses', G = dep ? groupe(x.groupe) : o.onglet === 'groupes' ? x : groupe(x.groupe), cle = esc(o.onglet + '|' + x.id);
+      const fin = vue === 'archives' ? '<button type="button" class="mini" data-a="desarchiver" data-v="' + cle + '">Désarchiver</button>' : dep && figee(x) ? '<span class="pastille p-gris">au cockpit</span>' : '<button type="button" class="mini" data-a="remettre" data-v="' + cle + '">Remettre</button>';
+      return '<div class="rang">' + carre(dep ? cat(x.groupe, x.categorie).icone : x.icone, G.couleur, 36) + '<span class="pile flex1"><span class="nom coupe">' + esc(dep ? x.categorie : x.nom) + '</span><span class="note coupe">' + (dep ? Number(String(x.date).slice(8, 10)) + ' ' + MOIS_ABR[Number(String(x.date).slice(5, 7)) - 1] + ' · ' + esc(x.note || 'Sans note') : esc(genre(o))) + '</span></span>' + (dep ? '<span class="v">' + eurc(nb(x.montant)) + '</span>' : '') + fin + '</div>';
+    };
+    return teteRetour('Archives et corbeille', vue === 'archives' ? 'Ce qui est fini, mais vrai' : 'Ce qui a été supprimé', 'param-retour') + '<main>' +
+      '<div class="segments" role="group" aria-label="Affichage" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-a="corb-vue" data-v="archives" aria-pressed="' + (vue === 'archives') + '">Archives' + (A_.length ? ' · ' + A_.length : '') + '</button><button type="button" data-a="corb-vue" data-v="corbeille" aria-pressed="' + (vue === 'corbeille') + '">Corbeille' + (C_.length ? ' · ' + C_.length : '') + '</button></div>' +
+      (E.msg ? '<p class="erreur">' + esc(E.msg) + '</p>' : '') +
+      (l.length ? '<div class="defile">' + l.map(ligne).join('') + '</div>' : '<div class="vide"><b class="t">' + (vue === 'archives' ? 'Aucune archive' : 'La corbeille est vide') + '</b><span>' + (vue === 'archives' ? 'Une tuile archivée sort des grilles et reste dans l’historique.' : 'Une dépense ou une tuile supprimée attend ici.') + '</span></div>') +
+      '<p class="d" style="font-size:13px;text-align:center;flex:none">' + (vue === 'archives' ? 'Désarchiver remet la tuile dans sa grille.' : 'Rien ne s’efface ici. Supprimer définitivement se fait au cockpit.') + '</p></main>';
+  }
+  if (p === 'ordre') {
+    return teteRetour('Ordre des tuiles', 'Les plus utilisées en haut', 'param-retour') + '<main><div class="carte info"><p>Les tuiles sont classées par nombre de saisies sur douze mois. La plus utilisée est en haut à gauche, les autres suivent, et « Ajouter » est toujours la dernière.</p><p>L’ordre est recalculé une fois par an, le 1er janvier. Le reste du temps, il ne bouge pas.</p>' +
+      '<dl><dt>Dernier calcul</dt><dd>' + (D.reglages.ordre_le ? dateFr(D.reglages.ordre_le) : 'jamais') + '</dd></dl>' + (E.msg ? '<p class="' + (E.msgOk ? 'c-vert' : 'erreur') + '" style="font-weight:700">' + esc(E.msg) + '</p>' : '') + '</div><div class="flex1"></div><button type="button" class="gros" data-a="ordre-recalcul">' + ico('tri', 22, '#fff') + 'Recalculer maintenant</button></main>';
+  }
+  if (p === 'tel') {
+    return teteRetour('Ce téléphone', 'Pour signer chaque dépense', 'param-retour') + '<main><div class="grand-choix">' + liste('parent').map((n) => '<button type="button" data-a="qui" data-v="' + esc(n) + '" aria-pressed="' + (QUI === n) + '" style="min-height:96px;font-size:20px">' + esc(n) + '</button>').join('') + '</div></main>';
+  }
+  if (p === 'sync') {
+    const dern = SYNC.dernier ? new Date(SYNC.dernier) : null;
+    return teteRetour('Synchronisation', ESSAI ? 'Mode essai' : 'Avec la feuille Google', 'param-retour') + '<main>' + (ESSAI ?
+      '<div class="carte info"><h2 class="t">Mode essai</h2><p>L’appli n’est pas encore reliée à la feuille Google. Tout ce que tu saisis reste dans ce téléphone et ne compte pas.</p><p>Tu peux la remplir avec tes vraies dépenses de septembre à décembre 2026, ou avec des dépenses inventées, puis tout vider.</p>' + (E.msg ? '<p class="erreur">' + esc(E.msg) + '</p>' : '') + '</div><div class="flex1"></div>' +
+      '<button type="button" class="second" data-a="reel">Mes dépenses de sept. à déc. 2026</button><button type="button" class="second" data-a="exemples">Des exemples inventés</button><button type="button" class="second danger" data-a="vider">Tout vider</button>' :
+      '<div class="carte info"><dl><dt>État</dt><dd>' + (FILE.length ? pluriel(FILE.length, 'envoi') + ' en attente' : SYNC.horsLigne ? 'Hors ligne' : 'À jour') + '</dd><dt>Dernier échange</dt><dd>' + (dern ? dateFr(iso(dern)) + ' à ' + String(dern.getHours()).padStart(2, '0') + ' h ' + String(dern.getMinutes()).padStart(2, '0') : 'jamais') + '</dd><dt>Script de la feuille</dt><dd>' + esc(SYNC.version || '—') + '</dd><dt>Appli</dt><dd>' + VERSION_APPLI + '</dd></dl></div>' +
+      (REJETS.length ? '<div class="carte info"><h2 class="t c-rouge">' + pluriel(REJETS.length, 'envoi') + ' refusé' + (REJETS.length > 1 ? 's' : '') + ' par la feuille</h2>' + REJETS.slice(-3).map((r) => '<p style="font-size:14px">' + esc(r.g.action) + ' · ' + esc(r.g.onglet || '') + ' : ' + esc(r.erreur) + '</p>').join('') + '<button type="button" class="second" data-a="rejets-vider">Effacer cette liste</button></div>' : '') +
+      '<div class="flex1"></div><button type="button" class="gros" data-a="sync"' + (SYNC.enCours ? ' disabled' : '') + '>' + ico('echange', 22, '#fff') + (SYNC.enCours ? 'Échange en cours…' : 'Synchroniser maintenant') + '</button>') + '</main>';
+  }
+  if (p === 'code') {
+    return teteRetour('Code d’accès', 'Tapé une fois par téléphone', 'param-retour') + '<main><div class="carte info">' + (ESSAI ? '<p>En mode essai, il n’y a pas de code : rien ne sort du téléphone.</p>' : '<p>Le code est enregistré dans la mémoire de ce téléphone. Il n’est écrit ni dans l’appli, ni dans la feuille.</p><p>Si tu changes le code dans la feuille, change-le aussi ici.</p>') + '</div><div class="flex1"></div>' + (ESSAI ? '' : '<button type="button" class="second" data-a="ouvrir" data-v="code">Changer le code</button>') + '</main>';
+  }
+  return '';
+}
+const dateFr = (d) => { const s = String(d); if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return esc(s); return Number(s.slice(8, 10)) + (Number(s.slice(8, 10)) === 1 ? 'er' : '') + ' ' + MOIS[Number(s.slice(5, 7)) - 1] + ' ' + s.slice(0, 4); };
+// La dépense moyenne d'un groupe (ou de tout, sans groupe) sur les mois complets qui ont des saisies.
+function moyenneDe(g) {
+  const cur = moisCourant(), par = {};
+  deps().forEach((d) => { const m = String(d.date).slice(0, 7); if (m < cur) par[m] = (par[m] || 0) + (g == null || d.groupe === g ? nb(d.montant) : 0); });
+  const k = Object.keys(par); return k.length ? k.reduce((s, m) => s + par[m], 0) / k.length : null;
+}
+
+/* ----- les feuilles qui s'ouvrent par-dessus ----- */
+function vFeuille() {
+  if (!F) return '';
+  const fermer = '<button type="button" class="second" data-a="fermer">Fermer</button>';
+  let c = '', haut = false;
+  if (F.type === 'code') { haut = true;
+    c = '<h2 class="t">Code d’accès</h2><p class="d">À saisir une seule fois sur ce téléphone. C’est le code que tu as choisi dans la feuille Google.</p>' + (F.erreur ? '<p class="erreur">' + esc(F.erreur) + '</p>' : '') +
+      '<input class="champ" id="codeIn" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Code d’accès" data-focus><button type="button" class="gros" data-a="code-ok"' + (F.attente ? ' disabled' : '') + '>' + (F.attente ? 'Vérification…' : 'Valider') + '</button>' + (CODE ? fermer : '');
+  } else if (F.type === 'qui') {
+    c = '<h2 class="t">À qui est ce téléphone ?</h2><p class="d">Chaque dépense portera ce nom, sans geste en plus.</p><div class="grand-choix">' + liste('parent').map((n) => '<button type="button" data-a="qui" data-v="' + esc(n) + '" style="min-height:72px;font-size:18px">' + esc(n) + '</button>').join('') + '</div>';
+  } else if (F.type === 'note') { haut = true;
+    c = '<h2 class="t">Où ?</h2><p class="d">La catégorie dit quoi, la note dit où : Leclerc, Amazon…</p><input class="champ" id="noteIn" type="text" maxlength="40" autocomplete="off" placeholder="Le lieu" value="' + esc(E.s.note) + '" data-focus><button type="button" class="gros" data-a="note-ok">' + ico('coche', 22, '#fff', 2.5) + 'OK</button><button type="button" class="second" data-a="note-vide">Sans note</button>';
+  } else if (F.type === 'moyen') {
+    c = '<h2 class="t">Payé avec</h2><div class="grand-choix">' + liste('moyen').map((n) => '<button type="button" data-a="moyen" data-v="' + esc(n) + '" aria-pressed="' + (E.s.moyen === n) + '">' + esc(n) + '</button>').join('') + '</div>';
+  } else if (F.type === 'remb') {
+    c = '<h2 class="t">Qui rembourse ?</h2><p class="d">La dépense apparaîtra dans les remboursements à recevoir du cockpit.</p><div class="grand-choix">' + liste('qui_rembourse').map((n) => '<button type="button" data-a="remb" data-v="' + esc(n) + '" aria-pressed="' + (E.s.remb === n) + '">' + esc(n) + '</button>').join('') + '</div><button type="button" class="second" data-a="remb" data-v="">Personne</button>';
+  } else if (F.type === 'mois') {
+    const an = E.h.mois.slice(0, 4), cur = moisCourant();
+    c = '<h2 class="t">Quel mois de ' + an + ' ?</h2><div class="grand-choix trois">' + MOIS.map((n, i) => { const m = an + '-' + String(i + 1).padStart(2, '0'); return '<button type="button" data-a="mois" data-v="' + m + '" aria-pressed="' + (E.h.mois === m) + '"' + (m > cur ? ' disabled' : '') + '><span style="width:12px;height:12px;border-radius:4px;flex:none;background:' + COUL_MOIS[i] + '"></span>' + Maj(MOIS_ABR[i]) + '</button>'; }).join('') + '</div>';
+  } else if (F.type === 'dep') {
+    const d = DEP.find((x) => x.id === F.id); if (!d) return '';
+    const dt = new Date(d.date + 'T12:00:00');
+    c = '<div class="ligne">' + carre(cat(d.groupe, d.categorie).icone, groupe(d.groupe).couleur, 44) + '<div class="pile flex1"><h2 class="t coupe">' + esc(d.categorie) + '</h2><span class="d coupe">' + esc(d.groupe) + '</span></div><b class="t" style="font-size:24px;white-space:nowrap">' + eurc(nb(d.montant)) + '</b></div>' +
+      '<div class="carte info"><dl><dt>Date</dt><dd>' + JOURS[dt.getDay()] + ' ' + dateFr(d.date) + '</dd><dt>Où</dt><dd>' + esc(d.note || 'Sans note') + '</dd><dt>Payé avec</dt><dd>' + esc(d.moyen || 'Carte') + '</dd>' + (d.rembourse_par ? '<dt>Remboursé par</dt><dd>' + esc(d.rembourse_par) + '</dd>' : '') + (d.saisi_par ? '<dt>Saisi par</dt><dd>' + esc(d.saisi_par) + '</dd>' : '') + (d.modifie_par && d.modifie_le && String(d.modifie_le).slice(0, 16) !== String(d.saisi_le).slice(0, 16) ? '<dt>Changé par</dt><dd>' + esc(d.modifie_par) + ', le ' + dateFr(String(d.modifie_le).slice(0, 10)) + '</dd>' : '') + '</dl></div>' +
+      (figee(d) ? '<p class="attente">Mois terminé : cette dépense se modifie et se supprime au cockpit.</p>' : '<button type="button" class="gros" data-a="dep-modifier">' + ico('crayon', 22, '#fff') + 'Modifier</button><button type="button" class="second danger" data-a="dep-supprimer">' + ico('poubelle', 20) + 'Supprimer</button>') + fermer;
+  } else if (F.type === 'tuile') { haut = true;
+    const quoi = F.onglet === 'groupes' ? 'groupe' : F.groupe === 'Projets' ? 'projet' : 'catégorie';
+    c = '<h2 class="t">' + (F.id ? 'Changer ' + (quoi === 'catégorie' ? 'la catégorie' : 'le ' + quoi) : 'Ajouter ' + (quoi === 'catégorie' ? 'une catégorie' : 'un ' + quoi)) + '</h2>' + (F.erreur ? '<p class="erreur">' + esc(F.erreur) + '</p>' : '') +
+      '<label class="lab" for="nomIn">Nom</label><input class="champ" id="nomIn" type="text" maxlength="28" autocomplete="off" value="' + esc(F.nom || '') + '"' + (F.id ? '' : ' data-focus') + '>' +
+      '<label class="lab" for="icoIn">Icône</label><div class="ligne"><input class="champ" id="icoIn" type="text" maxlength="4" autocomplete="off" value="' + esc(F.icone || '') + '" style="width:80px;text-align:center;flex:none;padding:0"><span class="d" style="font-size:13px">Tape un émoji, ou choisis-en un.</span></div>' +
+      '<div class="emojis">' + EMOJIS.map((e) => '<button type="button" data-a="emoji" data-v="' + e + '" aria-label="' + e + '">' + e + '</button>').join('') + '</div>' +
+      '<button type="button" class="gros" data-a="tuile-ok">' + ico('coche', 22, '#fff', 2.5) + 'Enregistrer</button>' + (F.id ? '<button type="button" class="second" data-a="tuile-archiver">Archiver</button>' + (aServi(F.onglet, { nom: F.avant, groupe: F.groupe }) ? '<p class="d" style="font-size:13px;text-align:center">Elle a déjà servi : elle s’archive, elle ne se supprime pas.</p>' : '<button type="button" class="second danger" data-a="tuile-supprimer">' + ico('poubelle', 20) + 'Supprimer</button>') : '') + fermer;
+  }
+  return '<div class="voile' + (haut ? ' haut' : '') + '" data-a="voile"><div class="feuille" role="dialog" aria-modal="true">' + c + '</div></div>';
+}
+
+/* ----- tout dessiner ----- */
+function rendre() {
+  const app = document.getElementById('app');
+  if (!D) {
+    app.innerHTML = '<main><div class="vide"><b class="t">Foyer Diallo</b><span>' + (CODE ? (SYNC.horsLigne ? 'Pas de réseau. La première ouverture a besoin de la feuille.' : 'Chargement de la feuille…') : '') + '</span>' + (CODE && SYNC.horsLigne ? '<button type="button" class="second" data-a="sync" style="max-width:240px">Réessayer</button>' : '') + '</div></main>' + vFeuille();
+  } else {
+    const v = E.onglet === 'accueil' ? vAccueil() : E.onglet === 'saisir' ? vSaisir() : E.onglet === 'alertes' ? vAlertes() : E.onglet === 'histo' ? vHisto() : vParam();
+    app.innerHTML = v + barreOnglets() + (BANDEAU ? '<div class="bandeau" role="status"><span class="coupe">' + esc(BANDEAU.texte) + '</span>' + (BANDEAU.annuler ? '<button type="button" data-a="annuler">Annuler</button>' : '') + '</div>' : '') + vFeuille();
+  }
+  placerGrilles();
+  const f = app.querySelector('[data-focus]'); if (f) { try { f.focus(); } catch (e) {} }
+}
+// Les grilles remplissent l'écran : deux ou trois colonnes, celle qui donne les tuiles les plus carrées.
+// La première tuile, la plus utilisée, est en haut à gauche ; on remplit la rangée, puis on descend. « Ajouter » ferme la marche, en bas.
+function placerGrilles() {
+  document.querySelectorAll('.grille').forEach((gr) => {
+    const n = gr.children.length, W = gr.clientWidth, H = gr.clientHeight, gap = 10; if (!n || !W || !H) return;
+    let m = null;
+    [2, 3].forEach((c) => { const r = Math.ceil(n / c), w = (W - gap * (c - 1)) / c, h = (H - gap * (r - 1)) / r, e = Math.max(w / h, h / w); if (!m || e < m.e) m = { c: c, r: r, w: w, h: h, e: e }; });
+    gr.style.gridTemplateColumns = 'repeat(' + m.c + ',minmax(0,1fr))'; gr.style.gridTemplateRows = n === 1 ? 'minmax(0,220px)' : 'repeat(' + m.r + ',minmax(0,1fr))'; gr.style.alignContent = n === 1 ? 'start' : '';
+    if (n === 1) m.h = Math.min(m.h, 220);
+    const t = Math.min(m.w, m.h);
+    gr.style.setProperty('--ico', Math.round(Math.max(30, Math.min(76, t * 0.42))) + 'px'); gr.style.setProperty('--txt', Math.max(12, Math.min(17, t * 0.125)).toFixed(1) + 'px');
+  });
+}
+function bandeau(texte, annuler) {
+  if (BANDEAU) clearTimeout(BANDEAU.t);
+  BANDEAU = { texte: texte, annuler: annuler, t: setTimeout(() => { BANDEAU = null; rendre(); }, 5000) };
+}
+
+/* ============================================================
+   LES GESTES
+   ============================================================ */
+const hNeuf = () => ({ vue: 'date', mois: moisCourant(), filtre: null, sel: null });
+function ouvrirSaisie(d) {
+  E = { onglet: 'saisir', s: d ? { etape: 3, id: d.id, g: d.groupe, c: d.categorie, m: String(nb(d.montant)).replace('.', ','), note: d.note || '', noteAuto: false, date: d.date, moyen: d.moyen || 'Carte', remb: d.rembourse_par || '', avant: Object.assign({}, d) } : { etape: 1, m: '', note: '', noteAuto: false, date: auj(), moyen: 'Carte', remb: '' } };
+}
+const A = {
+  onglet(v) { if (v === 'saisir') ouvrirSaisie(); else E = { onglet: v, h: hNeuf(), p: null }; },
+  'voir-jour'() { E = { onglet: 'histo', h: hNeuf() }; },
+  'voir-groupe'(v) { E = { onglet: 'histo', h: Object.assign(hNeuf(), { filtre: { t: 'groupe', v: v } }) }; },
+
+  /* saisir */
+  'saisir-retour'() { const s = E.s; if (s.etape === 1) E = { onglet: 'accueil' }; else if (s.etape === 3 && s.id && !s.rechoisi) E = { onglet: 'histo', h: hNeuf() }; else s.etape--; },
+  'saisir-groupe'(v) { E.s.g = v; E.s.etape = 2; },
+  'saisir-cat'(v) { const s = E.s; s.c = v; s.etape = 3; if (!s.id) { s.note = habitudeDe(s.g, v); s.noteAuto = !!s.note; } },
+  'saisir-rechoisir'() { E.s.etape = 1; E.s.rechoisi = true; },
+  touche(v) { E.s.m = frappe(E.s.m, v); },
+  note(v) { const s = E.s; s.note = s.note === v ? '' : v; s.noteAuto = false; },
+  'note-ok'() { E.s.note = (document.getElementById('noteIn').value || '').trim(); E.s.noteAuto = false; F = null; },
+  'note-vide'() { E.s.note = ''; E.s.noteAuto = false; F = null; },
+  moyen(v) { E.s.moyen = v; F = null; },
+  remb(v) { E.s.remb = v; F = null; },
+  valider() {
+    const s = E.s, m = nb(s.m); if (!(m > 0)) return;
+    const l = { id: s.id || idNeuf('dep'), date: s.date, montant: m, groupe: s.g, categorie: s.c, note: s.note, moyen: s.moyen, rembourse_par: s.remb };
+    if (!s.id) { l.saisi_par = QUI; l.saisi_le = new Date().toISOString(); }
+    const avant = s.avant, id = l.id;
+    E = { onglet: 'accueil' };
+    bandeau((avant ? 'Modifié' : 'Enregistré') + ' · ' + s.c + ' · ' + eurc(m), avant ? () => geste({ action: 'ecrire', onglet: 'dépenses', ligne: { id: id, date: avant.date, montant: nb(avant.montant), groupe: avant.groupe, categorie: avant.categorie, note: avant.note || '', moyen: avant.moyen || 'Carte', rembourse_par: avant.rembourse_par || '' } }) : () => retirer(id));
+    geste({ action: 'ecrire', onglet: 'dépenses', ligne: l });
+  },
+  annuler() { const f = BANDEAU && BANDEAU.annuler; if (BANDEAU) clearTimeout(BANDEAU.t); BANDEAU = null; if (f) f(); },
+
+  /* historique */
+  'histo-vue'(v) { E.h.vue = v; if (v !== 'date') E.h.filtre = null; },
+  'histo-barre'(v) { E.h.sel = Number(v); },
+  mois(v) { E.h.mois = v; F = null; },
+  'filtre-groupe'(v) { E.h.filtre = { t: 'groupe', v: v }; E.h.vue = 'date'; },
+  'filtre-lieu'(v) { E.h.filtre = { t: 'lieu', v: v }; E.h.vue = 'date'; },
+  'filtre-fin'() { E.h.filtre = null; },
+  dep(v) { F = { type: 'dep', id: v }; },
+  'dep-modifier'() { const d = DEP.find((x) => x.id === F.id); F = null; if (d) ouvrirSaisie(d); },
+  'dep-supprimer'() {
+    const d = DEP.find((x) => x.id === F.id); F = null; if (!d) return;
+    const copie = Object.assign({}, d);
+    bandeau('Supprimé · ' + d.categorie + ' · ' + eurc(nb(d.montant)), () => { if (!DEP.some((x) => x.id === copie.id)) DEP.push(Object.assign(copie, { etat: 'corbeille', etat_avant: copie.etat || 'actif' })); geste({ action: 'changer_etat', onglet: 'dépenses', id: copie.id, etat: 'restaurer' }); });
+    geste({ action: 'changer_etat', onglet: 'dépenses', id: d.id, etat: 'corbeille' });
+  },
+
+  /* paramètres */
+  param(v) { E.cv = 'archives'; if (v === 'projets') { E.p = 'tuiles'; E.g = 'Projets'; E.depuisProjets = true; } else { E.p = v; E.msg = ''; E.depuisProjets = false; } },
+  'param-retour'() { E.p = null; },
+  'param-retour-budgets'() { E.p = 'budgets'; },
+  'param-retour-enveloppe'() { A.enveloppe(E.g); },
+  enveloppe(v) { const g = groupe(v), b = budget(g); E.p = 'enveloppe'; E.g = v; E.env = { type: g.type_budget === 'libre' ? 'libre' : 'enveloppe', m: b ? String(b).replace('.', ',') : '' }; },
+  'budget-mois'() { const b = budgetMois(); E.p = 'enveloppe'; E.g = ''; E.env = { type: 'mois', m: b ? String(b).replace('.', ',') : '' }; },
+  'env-type'(v) { E.env.type = v; },
+  'env-touche'(v) { E.env.m = frappe(E.env.m, v); },
+  'env-enregistrer'() { const g = groupe(E.g), env = E.env; E.p = 'budgets'; if (env.type === 'mois') { geste({ action: 'reglage', cle: 'budget_mois', valeur: nb(env.m) > 0 ? nb(env.m) : '' }); return; } geste({ action: 'ecrire', onglet: 'groupes', ligne: { id: g.id, type_budget: env.type, budget: env.type === 'libre' ? '' : nb(env.m) } }); },
+  tuiles(v) { E.p = 'tuiles'; E.g = v; E.depuisProjets = false; },
+  'tuile-ouvrir'(v) { const p = v.split('|'), x = (p[0] === 'groupes' ? D.groupes : D.categories).find((y) => y.id === p[1]); if (x) F = { type: 'tuile', onglet: p[0], id: x.id, nom: x.nom, avant: x.nom, icone: x.icone, groupe: x.groupe }; },
+  'tuile-neuve'(v) { F = v ? { type: 'tuile', onglet: 'catégories', groupe: v, icone: v === 'Projets' ? '📁' : '' } : { type: 'tuile', onglet: 'groupes', icone: '' }; },
+  emoji(v) { F.nom = document.getElementById('nomIn').value; F.icone = v; },
+  'tuile-ok'() {
+    const nom = (document.getElementById('nomIn').value || '').trim(), icone = (document.getElementById('icoIn').value || '').trim() || '•', gr = F.onglet === 'groupes';
+    F.nom = nom; F.icone = icone;
+    if (!nom) { F.erreur = 'Il faut un nom.'; return; }
+    const freres = gr ? D.groupes : D.categories.filter((c) => c.groupe === F.groupe);
+    if (freres.some((x) => x.id !== F.id && vivant(x) && String(x.nom).toLowerCase() === nom.toLowerCase())) { F.erreur = 'Ce nom existe déjà.'; return; }
+    const f = F; F = null;
+    if (f.id) {
+      const x = freres.find((y) => y.id === f.id);
+      if (x.icone !== icone) geste({ action: 'ecrire', onglet: f.onglet, ligne: { id: f.id, icone: icone } }, true);
+      if (x.nom !== nom) { if (gr && E.g === x.nom) E.g = nom; geste({ action: 'renommer', onglet: f.onglet, id: f.id, nom: nom }, true); }
+      garder(); synchroniser();
+    } else if (gr) {
+      const prises = D.groupes.filter(vivant).map((g) => String(g.couleur).toUpperCase()), libre = COUL_MOIS.filter((c) => prises.indexOf(c) < 0)[0] || '#8A938D';
+      geste({ action: 'ecrire', onglet: 'groupes', ligne: { id: idNeuf('grp'), nom: nom, icone: icone, couleur: libre, type_budget: 'libre', budget: '', etiquette: 'choisi', ordre: groupes().length + 1 } });
+    } else geste({ action: 'ecrire', onglet: 'catégories', ligne: { id: idNeuf('cat'), groupe: f.groupe, nom: nom, icone: icone, ordre: cats(f.groupe).length + 1 } });
+  },
+  'tuile-archiver'() { const f = F; F = null; if (f.onglet === 'groupes') E.p = 'budgets'; bandeau('Archivé · ' + (f.avant || f.nom), () => geste({ action: 'changer_etat', onglet: f.onglet, id: f.id, etat: 'actif' })); geste({ action: 'changer_etat', onglet: f.onglet, id: f.id, etat: 'archivé' }); },
+  'tuile-supprimer'() { const f = F; F = null; if (f.onglet === 'groupes') E.p = 'budgets'; bandeau('Supprimé · ' + f.avant, () => geste({ action: 'changer_etat', onglet: f.onglet, id: f.id, etat: 'restaurer' })); geste({ action: 'changer_etat', onglet: f.onglet, id: f.id, etat: 'corbeille' }); },
+  'corb-vue'(v) { E.cv = v; E.msg = ''; },
+  desarchiver(v) { A.remettre(v, 'actif'); },
+  remettre(v, etat) {
+    const p = v.split('|'), tuile = p[0] !== 'dépenses', x = (p[0] === 'dépenses' ? DEP : p[0] === 'groupes' ? D.groupes : D.categories).find((y) => y.id === p[1]); E.msg = ''; if (!x) return;
+    if (tuile && (p[0] === 'groupes' ? groupes() : cats(x.groupe)).length >= 12) { E.msg = 'La grille est pleine : archive d’abord une tuile.'; return; }
+    if (tuile && (p[0] === 'groupes' ? groupes() : cats(x.groupe)).some((y) => String(y.nom).toLowerCase() === String(x.nom).toLowerCase())) { E.msg = 'Une tuile porte déjà ce nom : renomme-la d’abord.'; return; }
+    bandeau('Remis à sa place · ' + (tuile ? x.nom : x.categorie + ' · ' + eurc(nb(x.montant))));
+    geste({ action: 'changer_etat', onglet: p[0], id: p[1], etat: etat || 'restaurer' });
+  },
+  qui(v) { QUI = v; mem.ecrit('qui', v); if (F && F.type === 'qui') F = null; },
+  'ordre-recalcul'() { const ok = recalculerOrdre(); E.msgOk = ok; E.msg = ok ? 'Ordre recalculé.' : 'Pas assez de saisies pour classer : il en faut vingt.'; if (ok) { garder(); synchroniser(); } },
+  sync() { SYNC.horsLigne = false; synchroniser(); },
+  'rejets-vider'() { REJETS = []; garder(); },
+  async reel() { if (await chargerReel(false)) { bandeau('Tes dépenses de sept. à déc. sont chargées'); E = { onglet: 'accueil' }; } else E.msg = 'Le fichier de tes dépenses n’est pas à côté de cette page.'; },
+  exemples() { D = graine(); exemples(); bandeau('Exemples chargés'); E = { onglet: 'accueil' }; },
+  vider() { D = graine(); DEP = []; garder(); bandeau('Tout est vidé'); E = { onglet: 'accueil' }; },
+
+  /* feuilles */
+  ouvrir(v) { F = { type: v }; },
+  fermer() { F = null; },
+  async 'code-ok'() {
+    const v = (document.getElementById('codeIn').value || '').trim(); if (!v) return;
+    const ancien = CODE; CODE = v; F = { type: 'code', attente: true }; rendre();
+    try {
+      const r = await appel({ action: 'depart' });
+      if (!r.ok) { CODE = ancien; F = { type: 'code', erreur: r.erreur === 'Non autorisé' ? 'Ce n’est pas le bon code.' : r.erreur }; return; }
+      mem.ecrit('code', CODE); F = null;
+      if (!D) D = { groupes: r.groupes, categories: r.categories, listes: r.listes, reglages: r.reglages || {} };
+      garder(); if (!QUI) F = { type: 'qui' };
+      synchroniser();
+    } catch (e) { CODE = ancien; F = { type: 'code', erreur: 'Pas de réseau. Réessaie dans un instant.' }; }
+  }
+};
+// Annuler une saisie toute fraîche : si elle n'est pas encore partie, on la retire ; sinon on la met à la corbeille.
+function retirer(id) {
+  const i = FILE.findIndex((x) => !x.vol && x.g.action === 'ecrire' && x.g.onglet === 'dépenses' && x.g.ligne.id === id);
+  if (ESSAI || i >= 0) { if (i >= 0) FILE.splice(i, 1); DEP = DEP.filter((d) => d.id !== id); garder(); rendre(); }
+  else geste({ action: 'changer_etat', onglet: 'dépenses', id: id, etat: 'corbeille' });
+}
+
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-a]'); if (!el) return;
+  const a = el.getAttribute('data-a');
+  if (a === 'date') { try { document.getElementById('dateIn').showPicker(); } catch (e) {} return; }
+  if (a === 'voile') { if (ev.target === el && F && F.type !== 'code' && F.type !== 'qui') { F = null; rendre(); } return; }
+  if (el.disabled || !A[a]) return;
+  await A[a](el.getAttribute('data-v'));
+  rendre();
+});
+document.addEventListener('change', (ev) => { if (ev.target.id === 'dateIn' && ev.target.value && ev.target.value <= auj()) { E.s.date = ev.target.value; rendre(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' || !F) return; const a = { code: 'code-ok', note: 'note-ok', tuile: 'tuile-ok' }[F.type]; if (a) { ev.preventDefault(); Promise.resolve(A[a]()).then(rendre); } });
+window.addEventListener('resize', placerGrilles);
+window.addEventListener('online', () => { SYNC.horsLigne = false; synchroniser(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D) { rendre(); synchroniser(); } });
+
+/* ---------- démarrage ---------- */
+function demarrer(repris) {
+  if (repris && repris.E && D) E = repris.E;   // une mise à jour de la page ne fait pas perdre l'écran en cours
+  if (ESSAI) { if (!D) { D = graine(); garder(); } if (!QUI) F = { type: 'qui' }; chargerReel(true).then((ok) => { if (ok) { bandeau('Tes dépenses de sept. à déc. sont chargées'); rendre(); } }); }
+  else if (!CODE) F = { type: 'code' };
+  else if (D && !QUI) F = { type: 'qui' };
+  rendre();
+  synchroniser();
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window && !ESSAI) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+const chaud = window.claude && window.claude.hot;
+if (chaud && chaud.snapshot) chaud.snapshot(() => ({ E: E }));
+if (chaud && chaud.ready) chaud.ready(demarrer); else demarrer((chaud && chaud.data) || {});
+</script>
+</body>
+</html>
